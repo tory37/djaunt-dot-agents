@@ -1,6 +1,6 @@
 ---
 name: djt-work-deep
-description: "The djt-work flow with a teaching layer. Recon, micro-phases, and a cited brief per phase, so the user learns the codebase, the architecture, the language, and best practice with every change. /djt-work-deep [feature|bug|refactor] [@path/to/spec.md]"
+description: "The djt-work flow plus a teaching layer that explains the codebase and why each change is made. Use when the user wants to learn while building. /djt-work-deep [feature|bug|refactor] [@path/to/spec.md]"
 trigger: /djt-work-deep
 ---
 

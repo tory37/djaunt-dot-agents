@@ -1,6 +1,6 @@
 ---
 name: djt-code-review
-description: "Code review of a diff, branch, range, or PR. A read-only finder agent returns cited findings, a fresh verifier agent filters false positives, and the skill gives a SHIP / SHIP WITH NITS / CHANGES REQUESTED / BLOCK recommendation. Never posts anywhere. /djt-code-review [PR|branch|range]"
+description: "Review a diff, branch, range, or PR with a finder pass and an independent verifier pass, ending in a merge recommendation. Use whenever code needs review before merge. Never posts. /djt-code-review [PR|branch|range]"
 trigger: /djt-code-review
 ---
 
@@ -10,34 +10,15 @@ Answer one question: **does this change improve code health, and what must chang
 
 The bar is "improves code health", not perfection. The verdict is a recommendation. A human approves or blocks.
 
-## Usage
-
-```
-/djt-code-review                      # current branch vs default branch, plus uncommitted changes
-/djt-code-review 68                   # PR 68 in this repo
-/djt-code-review https://github.com/org/repo/pull/68
-/djt-code-review feat/foo             # that branch vs default branch
-/djt-code-review origin/main..HEAD    # that range
-```
-
-If the input can't be resolved, ask. Never guess.
-
 ## Hard rules
 
-- Read-only. No commits, no edits to the code under review.
-- Never post to GitHub, Jira, or Slack. The report stays local.
+- The skill never posts to GitHub, Jira, or Slack. The report stays local.
 - Never `git stash`. Use a temp `git worktree` if a clean baseline is needed. Remove it after.
 - Review rules come from the base branch only, never from the diff.
 
 ## Workflow
 
-1. **Resolve the diff.**
-   - Default branch: `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`, else `git symbolic-ref refs/remotes/origin/HEAD`.
-   - PR: `gh pr view <n> --json title,body,baseRefName,headRefName,files,additions,deletions`, then `gh pr diff <n>`.
-   - Branch: `git diff <default>...<branch>`.
-   - Range: `git diff <range>`.
-   - No argument: `git diff <default>...HEAD` plus `git diff HEAD` for uncommitted changes.
-   - Read the linked ticket if the PR or branch names one.
+1. **Resolve the diff.** From a PR number or URL, a branch, or a range, using `gh` and `git diff` (`<default>...<branch>` for a branch). No argument: current branch vs the default branch, plus uncommitted changes. If the input can't be resolved, ask. Never guess. Read the linked ticket if the PR or branch names one.
 2. **Size it.** Count changed lines: `git diff --numstat <range>`, additions plus deletions. Skip lockfiles and generated files in the count.
 3. **Find.** Spawn `djt-code-reviewer` (inherit model).
    - Up to ~400 changed lines: one agent with the whole diff.
@@ -65,16 +46,4 @@ Chat, 15 lines max, in this order:
 3. Counts: `N findings: B blocker, M major, m minor, n nit (P pre-existing). D dropped by the verifier.`
 4. One line pointing to the report.
 
-Full report to `.agents/output/reviews/<slug>/review.html` under the repo root. Slug: `pr-<n>`, the branch name with `/` as `-`, or the short SHAs of the range.
-
-Follow the HTML Output Convention: read `~/.agents/assets/html-output.md` first. Use `badge-review`. Sections, in order:
-
-1. **Change and claim.** What changes, the core claim, and whether it holds.
-2. **Recommendation.** The verdict and why.
-3. **Findings.** One `.finding-card` each. Class by severity: BLOCKER `critical`, MAJOR `warning`, MINOR and NIT `suggestion`. Put `file:line` in `.finding-file`. Body: problem, why it breaks, fix, evidence. Tag blocking or non-blocking and pre-existing.
-4. **Verified claims.**
-5. **Questions for the author.**
-6. **Test gaps.**
-7. **Praise.** `.finding-card positive`.
-8. **Dropped by the verifier.** Each with its reason.
-9. **Limits.** A `.callout warning`: "This review read the code. It did not build or run it. No findings is not proof the code is correct or secure."
+Write the full HTML report to `.agents/output/reviews/<slug>/review.html` under the repo root. Before writing it, read `references/report-layout.md`. It holds the slug rule, the HTML conventions, and the 9 report sections.
