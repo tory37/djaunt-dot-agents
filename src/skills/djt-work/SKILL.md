@@ -1,6 +1,6 @@
 ---
 name: djt-work
-description: "Kick off the engineering workflow for a feature, bug, or refactor. /djt-work [feature|bug|refactor] [@path/to/spec.md]"
+description: "Run the phased engineering workflow (plan, implement, verify, commit gates) for a feature, bug, or refactor. Use for any non-trivial build or fix. /djt-work [feature|bug|refactor] [@path/to/spec.md]"
 trigger: /djt-work
 ---
 

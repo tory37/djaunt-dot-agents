@@ -1,6 +1,6 @@
 ---
 name: djt-confidence
-description: "Verdict on whether a change meets its ticket. Maps every ticket requirement to evidence in the code or a recorded result, and lists open questions on the requirements. Answers 'do we believe in this change', nothing else. /djt-confidence [TICKET] [PR|branch|range]"
+description: "Check whether a change meets its ticket by mapping each requirement to evidence. Use when asked if a change is done, correct, or ready against its ticket. /djt-confidence [TICKET] [PR|branch|range]"
 trigger: /djt-confidence
 ---
 
