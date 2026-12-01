@@ -1,0 +1,265 @@
+<title>{{EPIC_NAME}} Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: epic masthead with a distribution curve, overall progress, then a numbered build sequence of ticket cards joined by a spine */
+:root {
+  --bg: #eef1f4; --surface: #ffffff; --ink: #14202b; --muted: #5b6875; --line: #d7dde3; --soft: #f5f7f9;
+  --accent: #1f5f8b; --accent-2: #6aa7c9; --curve: #1f5f8b;
+  --you: #b5560f; --you-bg: #fcefe4;
+  --wait: #3b5ba5; --wait-bg: #e8edf9;
+  --block: #b02a37; --block-bg: #fbe7e9;
+  --done: #2c7a4b; --done-bg: #e2f3e8;
+  --display: "Bricolage Grotesque", "Public Sans", system-ui, sans-serif;
+  --sans: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --shadow: 0 1px 2px rgb(20 32 43 / .05), 0 6px 18px rgb(20 32 43 / .06);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f151b; --surface: #17202a; --ink: #e6edf3; --muted: #93a2b0; --line: #273341; --soft: #1c2733;
+  --accent: #7fb8de; --accent-2: #3f7aa3; --curve: #7fb8de;
+  --you: #f2a66b; --you-bg: #3a2616; --wait: #9db4ef; --wait-bg: #1c2643;
+  --block: #f28b95; --block-bg: #3c1a1f; --done: #86d3a3; --done-bg: #16301f;
+  --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 6px 18px rgb(0 0 0 / .25);
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f151b; --surface: #17202a; --ink: #e6edf3; --muted: #93a2b0; --line: #273341; --soft: #1c2733;
+  --accent: #7fb8de; --accent-2: #3f7aa3; --curve: #7fb8de;
+  --you: #f2a66b; --you-bg: #3a2616; --wait: #9db4ef; --wait-bg: #1c2643;
+  --block: #f28b95; --block-bg: #3c1a1f; --done: #86d3a3; --done-bg: #16301f;
+  --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 6px 18px rgb(0 0 0 / .25);
+  color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 920px; margin: 0 auto; padding-inline: 16px; padding-block: 24px 56px; display: grid; gap: 28px; }
+
+/* Masthead */
+.mast { position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 28px 28px 0; display: grid; gap: 10px; }
+.mast-top { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.eyebrow { font: 500 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); text-decoration: none; }
+a.eyebrow:hover, a.eyebrow:focus-visible { text-decoration: underline; }
+.updated { font: 400 12px/1 var(--mono); color: var(--muted); }
+h1 { margin: 0; font: 800 clamp(28px, 5vw, 40px)/1.05 var(--display); letter-spacing: -.02em; text-wrap: balance; }
+.goal { margin: 0; color: var(--muted); max-width: 62ch; font-size: 15px; }
+.curve { display: block; width: 100%; height: 86px; margin-top: 6px; }
+.curve .fill { fill: var(--accent-2); opacity: .16; }
+.curve .line { fill: none; stroke: var(--curve); stroke-width: 2; }
+.curve .mark { stroke: var(--curve); stroke-width: 1.5; stroke-dasharray: 3 4; opacity: .7; }
+.curve .dot { fill: var(--surface); stroke: var(--curve); stroke-width: 2; }
+.curve text { fill: var(--muted); font: 500 11px var(--mono); }
+
+/* Progress */
+.progress { display: grid; gap: 12px; }
+.prog-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.prog-head h2 { margin: 0; font: 700 18px/1.2 var(--display); }
+.prog-head .big { font: 500 13px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { display: flex; gap: 4px; height: 12px; }
+.bar span { flex: 1; border-radius: 999px; background: var(--line); position: relative; overflow: hidden; }
+.bar span i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.chip b { font: 600 13px var(--mono); font-variant-numeric: tabular-nums; }
+
+/* Sequence */
+.seq-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.seq-head h2 { margin: 0; font: 700 18px/1.2 var(--display); }
+.seq-head span { font-size: 13px; color: var(--muted); }
+.seq { display: grid; gap: 16px; position: relative; }
+.item { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; position: relative; }
+.item:not(:last-child)::before { content: ""; position: absolute; left: 19px; top: 44px; bottom: -16px; width: 2px; background: var(--line); }
+.num { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 700 15px var(--display); background: var(--surface); border: 2px solid var(--line); color: var(--muted); position: relative; z-index: 1; }
+.k-you .num { border-color: var(--you); color: var(--you); }
+.k-wait .num { border-color: var(--wait); color: var(--wait); }
+.k-block .num { border-color: var(--block); color: var(--block); }
+.k-done .num { border-color: var(--done); background: var(--done); color: var(--surface); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 18px 20px; display: grid; gap: 14px; min-width: 0; }
+.card-top { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: flex-start; justify-content: space-between; }
+.titles { display: grid; gap: 4px; min-width: 0; flex: 1 1 260px; }
+.key { font: 500 12px/1 var(--mono); color: var(--accent); text-decoration: none; letter-spacing: .04em; }
+a.key:hover, a.key:focus-visible { text-decoration: underline; }
+.title { margin: 0; font: 700 19px/1.25 var(--display); letter-spacing: -.01em; text-wrap: balance; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px; white-space: nowrap; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.t-you { background: var(--you-bg); color: var(--you); }
+.t-wait { background: var(--wait-bg); color: var(--wait); }
+.t-block { background: var(--block-bg); color: var(--block); }
+.t-done { background: var(--done-bg); color: var(--done); }
+
+.about { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 20px; }
+.about div { display: grid; gap: 4px; min-width: 0; }
+.label { font: 500 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.about p { margin: 0; font-size: 14px; }
+
+/* Stage track */
+.track { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; padding: 12px 6px 2px; background: var(--soft); border-radius: 10px; }
+.stage { display: grid; justify-items: center; gap: 6px; position: relative; }
+.stage::before { content: ""; position: absolute; top: 6px; left: -50%; width: 100%; height: 2px; background: var(--line); }
+.stage:first-child::before { display: none; }
+.stage.reached::before { background: var(--tone); }
+.stage i { width: 14px; height: 14px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line); position: relative; z-index: 1; }
+.stage.reached i { background: var(--tone); border-color: var(--tone); }
+.stage.current i { box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 22%, transparent); }
+.stage span { font-size: 11px; color: var(--muted); text-align: center; line-height: 1.2; }
+.stage.current span { color: var(--ink); font-weight: 600; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+.facts div { display: grid; gap: 4px; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+.prs { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 7px; border: 1px solid var(--line); font: 500 12px var(--mono); color: var(--ink); text-decoration: none; }
+a.pr:hover, a.pr:focus-visible { border-color: var(--accent); color: var(--accent); }
+.pr em { font-style: normal; color: var(--muted); font-family: var(--sans); font-weight: 400; }
+.status { font-size: 13px; color: var(--muted); margin: 0; }
+
+.empty { color: var(--muted); padding: 24px; text-align: center; background: var(--surface); border: 1px dashed var(--line); border-radius: 14px; }
+footer { color: var(--muted); font-size: 12px; text-align: center; }
+
+@media (max-width: 560px) {
+  .mast { padding: 20px 18px 0; }
+  .item { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; }
+  .num { width: 30px; height: 30px; font-size: 13px; }
+  .item:not(:last-child)::before { left: 14px; top: 34px; }
+  .card { padding: 16px; }
+  .stage span { font-size: 10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar span i { transition: width .6s ease; }
+}
+</style>
+
+<div class="wrap">
+  <section class="mast" aria-labelledby="epic-name">
+    <div class="mast-top">
+      <a class="eyebrow" id="epic-key" href="{{EPIC_URL}}" target="_blank" rel="noopener">{{EPIC_KEY}}</a>
+      <span class="updated" id="updated">Loading…</span>
+    </div>
+    <h1 id="epic-name">{{EPIC_NAME}}</h1>
+    <p class="goal" id="epic-goal">{{EPIC_GOAL}}</p>
+    <svg class="curve" id="curve" viewBox="0 0 800 86" preserveAspectRatio="none" aria-hidden="true"></svg>
+  </section>
+
+  <section class="progress" aria-labelledby="prog-title">
+    <div class="prog-head"><h2 id="prog-title">Progress</h2><span class="big" id="prog-text"></span></div>
+    <div class="bar" id="bar"></div>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section aria-labelledby="seq-title" style="display:grid;gap:14px">
+    <div class="seq-head"><h2 id="seq-title">Build sequence</h2><span>In the order we built them</span></div>
+    <div class="seq" id="seq"><p class="empty">Loading tickets. Claude fills this in as the work moves.</p></div>
+  </section>
+
+  <footer>Claude keeps this page current. No reload needed.</footer>
+</div>
+
+<script>
+const STAGES = ["Plan", "Build", "Review", "Merged", "QA", "Done"];
+const TONES = {
+  you:   { label: "Your move",  cls: "t-you",   v: "--you" },
+  wait:  { label: "Waiting",    cls: "t-wait",  v: "--wait" },
+  block: { label: "Blocked",    cls: "t-block", v: "--block" },
+  done:  { label: "Done",       cls: "t-done",  v: "--done" },
+};
+const safeUrl = u => typeof u === "string" && u.startsWith("https://") ? u : null;
+const el = (tag, props = {}, kids = []) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) if (k === "text") n.textContent = v; else if (k === "style") n.style.cssText = v; else n.setAttribute(k, v);
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+const toneOf = i => TONES[i.tone] ? i.tone : "wait";
+const stageOf = i => Math.max(0, Math.min(STAGES.length - 1, Number.isInteger(i.stage) ? i.stage : 1));
+
+function drawCurve(items) {
+  const svg = document.getElementById("curve"), NS = "http://www.w3.org/2000/svg", W = 800, H = 86, base = 70;
+  const y = x => base - 58 * Math.exp(-Math.pow((x - W / 2) / (W / 6.5), 2) / 2);
+  let d = "";
+  for (let x = 0; x <= W; x += 8) d += (x ? " L" : "M") + x + " " + y(x).toFixed(1);
+  svg.replaceChildren();
+  const mk = (t, a) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); svg.append(n); return n; };
+  mk("path", { d: d + ` L${W} ${base} L0 ${base} Z`, class: "fill" });
+  mk("path", { d, class: "line" });
+  const n = items.length;
+  items.forEach((it, idx) => {
+    const x = n ? ((idx + 1) / (n + 1)) * W : W / 2;
+    mk("line", { x1: x, x2: x, y1: y(x), y2: base, class: "mark" });
+    mk("circle", { cx: x, cy: y(x), r: 5, class: "dot" });
+    const t = mk("text", { x, y: H - 2, "text-anchor": "middle" }); t.textContent = (it.key || "").replace(/^[A-Z]+-/, "");
+  });
+}
+
+function renderProgress(items) {
+  const max = STAGES.length - 1;
+  const merged = items.filter(i => stageOf(i) >= 3).length;
+  document.getElementById("prog-text").textContent = items.length ? `${merged} of ${items.length} merged` : "";
+  const bar = document.getElementById("bar");
+  bar.replaceChildren(...items.map(i => {
+    const s = el("span", { title: `${i.key}: ${STAGES[stageOf(i)]}` });
+    s.append(el("i", { style: `width:${(stageOf(i) / max) * 100}%;background:var(${TONES[toneOf(i)].v})` }));
+    return s;
+  }));
+  const chips = document.getElementById("chips");
+  chips.replaceChildren();
+  for (const [tone, t] of Object.entries(TONES)) {
+    const n = items.filter(i => toneOf(i) === tone).length;
+    if (n) chips.append(el("span", { class: "chip " + t.cls }, [el("b", { text: String(n) }), el("span", { text: t.label })]));
+  }
+}
+
+function renderItem(i, idx) {
+  const tone = toneOf(i), stage = stageOf(i);
+  const jira = safeUrl(i.jiraUrl);
+  const key = jira ? el("a", { class: "key", href: jira, target: "_blank", rel: "noopener", text: i.key || "" }) : el("span", { class: "key", text: i.key || "" });
+  const top = el("div", { class: "card-top" }, [
+    el("div", { class: "titles" }, [key, el("h3", { class: "title", text: i.title || "" })]),
+    el("span", { class: "pill " + TONES[tone].cls, text: i.pill || TONES[tone].label }),
+  ]);
+  const about = el("div", { class: "about" });
+  if (i.summary) about.append(el("div", {}, [el("span", { class: "label", text: "What it does" }), el("p", { text: i.summary })]));
+  if (i.how) about.append(el("div", {}, [el("span", { class: "label", text: "How it's built" }), el("p", { text: i.how })]));
+  const track = el("div", { class: "track", style: `--tone:var(${TONES[tone].v})`, "aria-label": `Stage: ${STAGES[stage]}` },
+    STAGES.map((name, s) => el("div", { class: "stage" + (s <= stage ? " reached" : "") + (s === stage ? " current" : "") }, [el("i"), el("span", { text: name })])));
+  const facts = el("div", { class: "facts" });
+  const fact = (label, node) => { if (node) facts.append(el("div", {}, [el("span", { class: "label", text: label }), node])); };
+  const prs = el("div", { class: "prs" });
+  for (const p of Array.isArray(i.prs) ? i.prs : []) {
+    const u = safeUrl(p.url), kids = [document.createTextNode(p.label || ""), p.state ? el("em", { text: p.state }) : null];
+    prs.append(u ? el("a", { class: "pr", href: u, target: "_blank", rel: "noopener" }, kids) : el("span", { class: "pr" }, kids));
+  }
+  if (prs.childNodes.length) fact("Pull requests", prs);
+  if (i.waitingOn) fact("Waiting on", el("span", { text: i.waitingOn }));
+  if (i.next) fact("Next", el("span", { text: i.next }));
+  if (i.jiraStatus) fact("Jira", el("span", { text: i.jiraStatus }));
+  const card = el("article", { class: "card" }, [top, about.childNodes.length ? about : null, track, i.status ? el("p", { class: "status", text: i.status }) : null, facts]);
+  return el("div", { class: "item k-" + tone }, [el("div", { class: "num", text: String(idx + 1) }), card]);
+}
+
+function render(items) {
+  drawCurve(items);
+  renderProgress(items);
+  const seq = document.getElementById("seq");
+  if (!items.length) { seq.replaceChildren(el("p", { class: "empty", text: "No tickets yet. Claude adds them as work starts." })); return; }
+  seq.replaceChildren(...items.map(renderItem));
+}
+
+drawCurve([]);
+(async () => {
+  const updated = document.getElementById("updated");
+  const db = window.claude && await window.claude.use("db");
+  if (!db) { updated.textContent = "Sign in to see status"; document.getElementById("seq").replaceChildren(el("p", { class: "empty", text: "Status data is not available in this view." })); return; }
+  const timer = setTimeout(() => { updated.textContent = "Still loading…"; }, 10000);
+  db.collection("items").orderBy("order").onSnapshot(snap => {
+    clearTimeout(timer);
+    render(snap.docs.map(d => d.data() || {}));
+  }, () => { clearTimeout(timer); updated.textContent = "Could not load. Reload to retry."; });
+  db.doc("meta/page").onSnapshot(snap => {
+    const m = snap.exists ? snap.data() : null;
+    if (!m) return;
+    if (m.updatedAt) updated.textContent = "Updated " + m.updatedAt;
+    if (m.epicName) document.getElementById("epic-name").textContent = m.epicName;
+    if (m.epicGoal) document.getElementById("epic-goal").textContent = m.epicGoal;
+    const k = document.getElementById("epic-key");
+    if (m.epicKey) k.textContent = m.epicKey;
+    const u = safeUrl(m.epicUrl); if (u) k.setAttribute("href", u);
+  }, () => {});
+})();
+</script>
