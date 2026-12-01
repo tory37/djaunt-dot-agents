@@ -1,0 +1,2 @@
+trigger: When the user types /djt-epic-tracker, or asks for a tracker, status board, or "where is everything" view of an epic or long feature, always execute the following workflow exactly.
+notes: The page is template.html published as an Artifact with the db capability; status lives in db rows (items/<ticket>, meta/page), never in the page. Only the user's own tickets. Update the row whenever a PR or ticket moves. The tracker reports; it never moves tickets or merges PRs.
