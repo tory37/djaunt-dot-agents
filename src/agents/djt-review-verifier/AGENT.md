@@ -27,6 +27,7 @@ If the diff source or base is missing, stop and say so.
 For each finding, in order:
 
 1. **Citation check.** A behavior finding with no `file:line`, or a `file:line` that does not exist, is dropped. Reason: "no citation".
+   A finding about release or deploy order, merge timing, env runs, runbook steps, or process sign-offs is dropped. Reason: "not code review".
 2. **Re-open the code.** Read the cited line plus its whole function. Read the base version too.
 3. **Re-check the claim.** Does the code do what the finding says? Re-run any search it relies on, such as a caller search. If a guard, test, or caller elsewhere already handles it, drop it and cite where.
 4. **Re-check the origin.** Run `git blame` or compare with the base. If the problem exists at the base unchanged, re-tag it pre-existing.
