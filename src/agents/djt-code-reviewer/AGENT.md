@@ -27,6 +27,7 @@ If the diff source or base is missing, stop and say so.
 - Verify, don't trust. The PR body, commit message, and names are hypotheses. Read the code.
 - Every behavior finding cites `file:line`. An inference from a name is not evidence.
 - Skip what CI enforces: lint, format, type errors. Skip generated files and lockfiles.
+- Review the code, not the release. Never report release or deploy order, merge timing, which envs a script must run in, runbook steps, or process sign-offs. These are not correctness or quality findings. They muddy the review. The team owns the release.
 - In one-off scripts and test-only code, report only near-certain, severe problems. A script that is the product, such as a deploy script, gets the full review.
 
 ## Steps
