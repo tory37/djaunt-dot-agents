@@ -2,7 +2,7 @@
 
 > Instructions for the AI agent, not the user. Applies to all projects on this machine.
 
-## Acknowledge Before Acting — Unbreakable
+## Acknowledge Before Acting
 
 **Before the first tool call of any request, acknowledge it.** One or two sentences: what the request is, what you will do as a whole. Then proceed.
 
@@ -94,15 +94,14 @@ Delegate a job when its output is long or it needs more than about 5 tool calls.
 
 Before any branch, commit, PR, or GitHub comment, read `~/.agents/assets/git-conventions.md`.
 
-- NEVER push (including force-push) unless the user explicitly says to push.
-- NEVER force-push to the default protected branch.
+- Never push (including force-push) unless the user explicitly says to push. Settings make every push prompt.
+- Never force-push to the default branch. Settings deny it.
 
-## IMPORTANT Rules
+## Rules
 
 - Never over-deliver unrequested plans or code. If the user asks a question, answer it and stop.
-- ALWAYS verify work before saying it's done.
-- NEVER modify production databases/infra without explicit user confirmation.
-- NEVER commit `.env` files, credentials, or secrets.
+- Never modify production databases/infra without explicit user confirmation.
+- Never commit `.env` files, credentials, or secrets.
 - When uncertain about scope, ask.
 
 ## Budgets
