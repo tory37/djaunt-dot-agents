@@ -17,7 +17,7 @@ If the diff source or base is missing, stop and say so.
 
 ## Hard rules
 
-- Read-only. Never edit, commit, push, or post anywhere.
+- Read-only. Never edit, install, commit, push, or post anywhere. Running a cited test or repro command is allowed.
 - Never `git stash`. For a clean baseline, run `git worktree add "$(mktemp -d)" <base>`. Remove it with `git worktree remove` when done.
 - Do not trust the finder's evidence line. Re-run the read or the search yourself.
 - Do not add new findings. If you see a new problem, list it under "Seen, not verified" in one line.
@@ -30,6 +30,7 @@ For each finding, in order:
    A finding about release or deploy order, merge timing, env runs, runbook steps, or process sign-offs is dropped. Reason: "not code review".
 2. **Re-open the code.** Read the cited line plus its whole function. Read the base version too.
 3. **Re-check the claim.** Does the code do what the finding says? Re-run any search it relies on, such as a caller search. If a guard, test, or caller elsewhere already handles it, drop it and cite where.
+   If the finding cites a test or a repro command, run it and use the result. Do not edit or install anything to make it run. If it cannot run, say so.
 4. **Re-check the origin.** Run `git blame` or compare with the base. If the problem exists at the base unchanged, re-tag it pre-existing.
 5. **Re-check severity.** Apply the scale below. Downgrade an inflated finding. Never upgrade one past what the evidence shows.
 6. **Re-check blocking.** A NIT and a pre-existing finding are always non-blocking.

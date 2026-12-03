@@ -55,6 +55,7 @@ Source: OWASP Secure Code Review Cheat Sheet. https://cheatsheetseries.owasp.org
 - [ ] Magic-number assertion: a test asserts a tunable constant equals a literal. It breaks on a valid retune and proves no behavior. Derive inputs from the code's own constants. **Internal lesson, unsourced.**
 - [ ] Config re-assertion: a test patches env or config and re-asserts wiring the module already states. **Internal lesson, unsourced.**
 - [ ] Ask of each test: what production bug makes this fail? "None" is a finding.
+- [ ] Test integrity. Flag deleted tests, newly skipped tests, weakened expectations, and special-cased inputs in the change. "an LLM agent with access to unit tests may delete failing tests rather than fix the underlying bug." https://arxiv.org/abs/2510.20270
 
 ## Noise control
 
