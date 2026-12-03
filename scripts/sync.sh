@@ -269,48 +269,17 @@ if [ -d "$HOME/.claude" ]; then
     install -m 755 "$REPO_ROOT/src/statusline-command.sh" "$HOME/.claude/statusline-command.sh"
     ok "Installed src/statusline-command.sh → ~/.claude/statusline-command.sh"
 
-    # Merge owned top-level keys from src/claude-settings.json into settings.json.
-    # Owned keys are replaced whole. Every other key is left alone.
+    # Merge owned keys from src/claude-settings.json into settings.json. The user's allow list is never touched.
     CLAUDE_SETTINGS="$HOME/.claude/settings.json"
     ensure_prerequisite jq || true
-    if ! command -v jq >/dev/null 2>&1; then
-        # No jq: node does the same merge. Owned keys replace whole, other keys stay.
-        if command -v node >/dev/null 2>&1; then
-            [ -e "$CLAUDE_SETTINGS" ] || echo '{}' > "$CLAUDE_SETTINGS"
-            node_merge_result="$(node -e '
-                const fs = require("fs");
-                const [settingsPath, ownedPath] = process.argv.slice(1);
-                let current;
-                try { current = JSON.parse(fs.readFileSync(settingsPath, "utf8")); }
-                catch (error) { console.log("invalid"); process.exit(0); }
-                const owned = JSON.parse(fs.readFileSync(ownedPath, "utf8"));
-                const merged = { ...current, ...owned };
-                if (JSON.stringify(merged) === JSON.stringify(current)) { console.log("unchanged"); process.exit(0); }
-                fs.writeFileSync(settingsPath, JSON.stringify(merged, null, 2) + "\n");
-                console.log("merged " + Object.keys(owned).join(", "));
-            ' "$CLAUDE_SETTINGS" "$REPO_ROOT/src/claude-settings.json")"
-            case "$node_merge_result" in
-                invalid)   warn "$CLAUDE_SETTINGS is not valid JSON — skipping merge" ;;
-                unchanged) ok "~/.claude/settings.json already up to date" ;;
-                merged*)   ok "Merged src/claude-settings.json → ~/.claude/settings.json (${node_merge_result#merged })" ;;
-            esac
-        else
-            warn "Neither jq nor node found — skipping ~/.claude/settings.json merge (see tools/README.md)"
-        fi
-    elif [ -e "$CLAUDE_SETTINGS" ] && ! jq empty "$CLAUDE_SETTINGS" 2>/dev/null; then
-        warn "$CLAUDE_SETTINGS is not valid JSON — skipping merge"
-    else
-        [ -e "$CLAUDE_SETTINGS" ] || echo '{}' > "$CLAUDE_SETTINGS"
-        merged="$(mktemp)"
-        jq --slurpfile owned "$REPO_ROOT/src/claude-settings.json" '. + $owned[0]' "$CLAUDE_SETTINGS" > "$merged"
-        if cmp -s <(jq -S . "$merged") <(jq -S . "$CLAUDE_SETTINGS"); then
-            ok "~/.claude/settings.json already up to date"
-            rm -f "$merged"
-        else
-            mv "$merged" "$CLAUDE_SETTINGS"
-            ok "Merged src/claude-settings.json → ~/.claude/settings.json ($(jq -r 'keys | join(", ")' "$REPO_ROOT/src/claude-settings.json"))"
-        fi
-    fi
+    settings_merge_result="$(bash "$REPO_ROOT/scripts/merge-claude-settings.sh" \
+        "$CLAUDE_SETTINGS" "$REPO_ROOT/src/claude-settings.json" "$AGENTS_DIR/claude-permissions-owned.json")"
+    case "$settings_merge_result" in
+        invalid)   warn "$CLAUDE_SETTINGS is not valid JSON — skipping merge" ;;
+        unchanged) ok "~/.claude/settings.json already up to date" ;;
+        merged*)   ok "Merged src/claude-settings.json → ~/.claude/settings.json (${settings_merge_result#merged })" ;;
+        no-tool)   warn "Neither jq nor node found — skipping ~/.claude/settings.json merge (see tools/README.md)" ;;
+    esac
 else
     warn "~/.claude not found — skipping Claude Code setup (install Claude Code to enable)"
 fi
