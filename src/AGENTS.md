@@ -45,7 +45,7 @@ Write plans, tests, and code to disk at once. Don't print file contents already 
 
 ## Interjectory Requests
 
-Work outside the current feature does not go on the current branch. Branch off the default branch. Before acting, read `~/.agents/assets/interjectory-requests.md`.
+Work outside the current feature does not go on the current branch. Do it in a new git worktree off the default branch. Before acting, read `~/.agents/assets/interjectory-requests.md`.
 
 ## Workflow
 
