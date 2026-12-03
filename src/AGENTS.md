@@ -62,18 +62,18 @@ You plan, delegate, verify, and talk to the user. In the acknowledgment, name ea
 
 | Job | Fallback agent | Model |
 |---|---|---|
-| Install, test suite, build | `general-purpose` | `sonnet` |
+| Install, test suite, build | `djt-runner` | `sonnet` (pinned) |
 | Explore: find code, bulk code reads | `Explore` | `sonnet` |
-| Logs | `general-purpose` | `sonnet` |
-| Deploy status | `general-purpose` | `sonnet` |
-| Data queries | `general-purpose` | `sonnet` |
+| Logs | `djt-runner` | `sonnet` (pinned) |
+| Deploy status | `djt-runner` | `sonnet` (pinned) |
+| Data queries | `djt-runner` | `sonnet` (pinned) |
 | Review | `general-purpose` | inherit |
 | Investigate, debug | `general-purpose` | inherit |
 | Plan, heavy analysis | `Plan` | inherit |
 | Implement | `general-purpose` | inherit |
 | Anything else | `general-purpose` | inherit |
 
-Always delegate the first five rows, whatever the size.
+Delegate a job when its output is long or it needs more than about 5 tool calls. Otherwise do it inline.
 
 **Specialists first.** If an installed agent's description covers the job, spawn it instead. Check its file: a `model:` line wins, so pass none.
 
@@ -81,10 +81,10 @@ Always delegate the first five rows, whatever the size.
 - A process that must stay running (dev server).
 - A choice to overwrite, delete, kill, or discard.
 - One edit of a few lines in one file.
-- A read-only lookup of a few calls outside the first five rows.
+- A job under the delegation threshold.
 - The acknowledgment, questions, the plan, verification, and commit gates.
 
-**Spawning.** Pass the row's model (none for `inherit`). Brief with goal, files, constraints, and the report wanted: command run, result, counts. **Verify** from the report's evidence. Rerun only if evidence is missing.
+**Spawning.** Pass the row's model (none for `inherit` or `pinned`). Brief with goal, files, constraints, and the report wanted: command run, result, counts. **Verify** from the report's evidence. Rerun only if evidence is missing.
 
 ## Live Hubs — djt-hub
 
