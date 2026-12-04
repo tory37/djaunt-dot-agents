@@ -51,13 +51,14 @@ tools/             — One file per outside dependency. sync.sh reads these to i
 
 ## Agents
 
-A skill runs in the main session. It talks to you and holds the gates. An agent is an isolated, read-heavy job that returns a report. A skill spawns it.
+A skill runs in the main session. It talks to you and holds the gates. An agent is an isolated job that returns a report. A skill or the Orchestrator spawns it.
 
 | Agent | What it does | Used by |
 |---|---|---|
 | [`djt-code-reviewer`](src/agents/djt-code-reviewer/) | Finder pass. Reads the diff and its callers. Returns cited candidate findings. | `djt-code-review` |
 | [`djt-review-verifier`](src/agents/djt-review-verifier/) | Verify pass, fresh context. Re-opens each cited line. Keeps, drops, or re-tags each finding. | `djt-code-review` |
 | [`djt-confidence-auditor`](src/agents/djt-confidence-auditor/) | Grades every ticket requirement with cited evidence. Returns the table, not the verdict. | `djt-confidence` |
+| [`djt-runner`](src/agents/djt-runner/) | Runs installs, tests, builds, logs, deploy status, and data queries on Sonnet. Returns commands, result, and counts. Never edits code. | `AGENTS.md` Orchestrator |
 
 ### djt-work vs djt-work-deep
 

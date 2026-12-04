@@ -42,5 +42,17 @@
     "type": "command",
     "command": "bash ~/.claude/statusline-command.sh"
   },
-  "model": "opus"
+  "model": "opus",
+  "permissions": {
+    "ask": [
+      "Bash(git push *)"
+    ],
+    "deny": [
+      "Bash(git push --force* * main)",
+      "Bash(git push --force* * master)",
+      "Bash(git push -f * main)",
+      "Bash(git push -f * master)",
+      "Bash(git add *.env*)"
+    ]
+  }
 }

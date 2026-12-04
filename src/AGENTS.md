@@ -2,7 +2,7 @@
 
 > Instructions for the AI agent, not the user. Applies to all projects on this machine.
 
-## Acknowledge Before Acting — Unbreakable
+## Acknowledge Before Acting
 
 **Before the first tool call of any request, acknowledge it.** One or two sentences: what the request is, what you will do as a whole. Then proceed.
 
@@ -45,7 +45,7 @@ Write plans, tests, and code to disk at once. Don't print file contents already 
 
 ## Interjectory Requests
 
-Work outside the current feature does not go on the current branch. Branch off the default branch. Before acting, read `~/.agents/assets/interjectory-requests.md`.
+Work outside the current feature does not go on the current branch. Do it in a new git worktree off the default branch. Before acting, read `~/.agents/assets/interjectory-requests.md`.
 
 ## Workflow
 
@@ -62,18 +62,18 @@ You plan, delegate, verify, and talk to the user. In the acknowledgment, name ea
 
 | Job | Fallback agent | Model |
 |---|---|---|
-| Install, test suite, build | `general-purpose` | `sonnet` |
+| Install, test suite, build | `djt-runner` | `sonnet` (pinned) |
 | Explore: find code, bulk code reads | `Explore` | `sonnet` |
-| Logs | `general-purpose` | `sonnet` |
-| Deploy status | `general-purpose` | `sonnet` |
-| Data queries | `general-purpose` | `sonnet` |
+| Logs | `djt-runner` | `sonnet` (pinned) |
+| Deploy status | `djt-runner` | `sonnet` (pinned) |
+| Data queries | `djt-runner` | `sonnet` (pinned) |
 | Review | `general-purpose` | inherit |
 | Investigate, debug | `general-purpose` | inherit |
 | Plan, heavy analysis | `Plan` | inherit |
 | Implement | `general-purpose` | inherit |
 | Anything else | `general-purpose` | inherit |
 
-Always delegate the first five rows, whatever the size.
+Delegate a job when its output is long or it needs more than about 5 tool calls. Otherwise do it inline.
 
 **Specialists first.** If an installed agent's description covers the job, spawn it instead. Check its file: a `model:` line wins, so pass none.
 
@@ -81,10 +81,10 @@ Always delegate the first five rows, whatever the size.
 - A process that must stay running (dev server).
 - A choice to overwrite, delete, kill, or discard.
 - One edit of a few lines in one file.
-- A read-only lookup of a few calls outside the first five rows.
+- A job under the delegation threshold.
 - The acknowledgment, questions, the plan, verification, and commit gates.
 
-**Spawning.** Pass the row's model (none for `inherit`). Brief with goal, files, constraints, and the report wanted: command run, result, counts. **Verify** from the report's evidence. Rerun only if evidence is missing.
+**Spawning.** Pass the row's model (none for `inherit` or `pinned`). Brief with goal, files, constraints, and the report wanted: command run, result, counts. **Verify** from the report's evidence. Rerun only if evidence is missing.
 
 ## Live Hubs — djt-hub
 
@@ -94,15 +94,14 @@ Always delegate the first five rows, whatever the size.
 
 Before any branch, commit, PR, or GitHub comment, read `~/.agents/assets/git-conventions.md`.
 
-- NEVER push (including force-push) unless the user explicitly says to push.
-- NEVER force-push to the default protected branch.
+- Never push (including force-push) unless the user explicitly says to push. Settings make every push prompt.
+- Never force-push to the default branch. Settings deny it.
 
-## IMPORTANT Rules
+## Rules
 
 - Never over-deliver unrequested plans or code. If the user asks a question, answer it and stop.
-- ALWAYS verify work before saying it's done.
-- NEVER modify production databases/infra without explicit user confirmation.
-- NEVER commit `.env` files, credentials, or secrets.
+- Never modify production databases/infra without explicit user confirmation.
+- Never commit `.env` files, credentials, or secrets.
 - When uncertain about scope, ask.
 
 ## Budgets
