@@ -14,6 +14,7 @@ Everything this setup depends on that lives outside this repo. One file per comp
 | [`vercel-agent-skills.md`](vercel-agent-skills.md) | `vercel-labs/agent-skills` | React and web UI rule packs, read by agents | macOS, Linux, Windows |
 | [`web-interface-guidelines.md`](web-interface-guidelines.md) | `vercel-labs/web-interface-guidelines` | Web interface rules, read by agents | macOS, Linux, Windows |
 | [`trailofbits-skills.md`](trailofbits-skills.md) | `trailofbits/skills` | Testing and secure-code rule packs, read by agents (CC-BY-SA) | macOS, Linux, Windows |
+| [`djaunt-work.md`](djaunt-work.md) | `tory37/djaunt-work` | Private resume source, drafter, and career ledger, read by `/djt-close-out` | macOS, Linux, Windows |
 
 ## How sync reads a tool file
 
