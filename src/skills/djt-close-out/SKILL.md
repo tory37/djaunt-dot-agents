@@ -1,0 +1,51 @@
+---
+name: djt-close-out
+description: "Update Tory's career ledger from a finished session: new skills, level changes, and sanitized evidence, or no change. Runs only when typed. /djt-close-out [session-id | path.jsonl | list]"
+trigger: /djt-close-out
+disable-model-invocation: true
+---
+
+# /djt-close-out
+
+Read what a session did and decide whether the career ledger should change. Most runs end in "no change". That is the expected outcome, not a failure.
+
+## Usage
+
+```
+/djt-close-out                 # this session
+/djt-close-out <session-id>    # a past Claude Code session (backfill)
+/djt-close-out <path.jsonl>    # a past session by path
+/djt-close-out list            # past sessions not yet ingested
+```
+
+## Paths
+
+- Ledger: `${DJAUNT_SRC_DIR:-~/src}/djaunt-work/resume/career-ledger.md`. The repo is private. Write it as if it were public anyway.
+- Scripts in this skill's `scripts/` folder: `list-sessions.sh`, `session-digest.sh`, `lint-ledger.sh`.
+- Rules: `reference.md`. Read it before step 4, every run.
+
+## Flow
+
+1. **Preflight.** Confirm the ledger exists. If not, tell Tory to run sync and stop. If `git -C <djaunt-work> status --porcelain` shows the ledger modified, stop and ask.
+2. **List mode.** For `list`, run `list-sessions.sh` and show the 10 oldest rows: date, project, size, id, title. Stop.
+3. **Get the work summary.**
+   - Past session: if its id is already under `## Ingested sessions`, say so and stop. Otherwise run `session-digest.sh <id> > <scratch>/digest.md`. Never read the raw `.jsonl` in the main session. Spawn one subagent on a small, fast model (Haiku-class) to read the digest and return, in under 400 words: what was built, fixed, decided, or designed; the tech touched; what Tory directed or verified; scale; and whether the work finished. Facts only, no ledger judgment. Before step 4, check any claim that would change the ledger against the digest with `grep`.
+   - This session: summarize from context. If context was compacted, digest the newest `.jsonl` in this project's `~/.claude/projects/<cwd-slug>/` folder the same way. Its file name is the session id.
+4. **Judge.** Read the ledger and `reference.md`. Candidates come from what the summary says was built, fixed, decided, or designed, and the tech it touched. For each candidate, run the six gates and the caps. Drop anything that fails. Prefer `last_used` bumps over new lines.
+5. **Sanitize** every proposed line against the table in `reference.md`.
+6. **Show** one of:
+   - `No change. Covered by: <entry>, <entry>.` Plus any `last_used` bumps.
+   - `No change. Not career work: <what it was>.` For job-search admin, errands, or ledger upkeep.
+   - A table: entry, change (new entry / new line / level X→Y / last_used), one-line reason. Then the exact lines to add.
+   Ask for a yes. Tory may edit lines or levels first.
+7. **Write** on yes. Apply the edits and append to `## Ingested sessions`: `- <today> | <session-id> | <project> | changed` or `| no change`. `<project>` is the last folder of the session's working directory, as `list` shows it. A no-change run is logged too, so `list` skips it.
+8. **Lint.** Run `lint-ledger.sh`. On failure, fix and re-show the diff.
+9. **Commit** in `djaunt-work`: `Update career ledger from <session date> <project> session` (or `Log <date> session as no change`). Never push unless told.
+10. **Report** in 2 lines: commit hash, and what changed or "no change".
+
+## Rules
+
+- Never edit the resume, the drafter, or any file but the ledger.
+- Never mention the ledger or this skill in other files, memories, or instructions. Sessions must not know about it.
+- Backfill reads Claude Code transcripts only. Other tools support the no-arg mode only.
+- One session per run. Never batch sessions.

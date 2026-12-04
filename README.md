@@ -48,6 +48,7 @@ tools/             — One file per outside dependency. sync.sh reads these to i
 | [`djt-code-review`](src/skills/djt-code-review/) | Code review of a diff, branch, range, or PR. Finder agent, then a fresh verifier agent. SHIP / SHIP WITH NITS / CHANGES REQUESTED / BLOCK. Never posts. |
 | [`djt-confidence`](src/skills/djt-confidence/) | Does a change meet its ticket. Maps each requirement to evidence. Yes or no, plus open questions. |
 | [`djt-epic-tracker`](src/skills/djt-epic-tracker/) | Live tracker page for an epic. One card per ticket: what it does, how it's built, stage, PRs, who it waits on. Status lives in the page's database. |
+| [`djt-close-out`](src/skills/djt-close-out/) | Updates the private career ledger from a finished session: new skills, level changes, sanitized evidence. Most runs end in no change. Runs only when typed. |
 
 ## Agents
 
