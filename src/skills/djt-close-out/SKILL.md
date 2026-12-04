@@ -1,6 +1,6 @@
 ---
 name: djt-close-out
-description: "Update Tory's career ledger from a finished session: new skills, level changes, and sanitized evidence, or no change. Runs only when typed. /djt-close-out [session-id | path.jsonl | list]"
+description: "Update Tory's career ledger from a finished session: new skills, level changes, and sanitized evidence, or no change. Runs only when typed. /djt-close-out [session-id | path.jsonl | list | next N]"
 trigger: /djt-close-out
 disable-model-invocation: true
 ---
@@ -16,6 +16,7 @@ Read what a session did and decide whether the career ledger should change. Most
 /djt-close-out <session-id>    # a past Claude Code session (backfill)
 /djt-close-out <path.jsonl>    # a past session by path
 /djt-close-out list            # past sessions not yet ingested
+/djt-close-out next [N]        # the N oldest sessions not yet ingested (default 5)
 ```
 
 ## Paths
@@ -28,6 +29,7 @@ Read what a session did and decide whether the career ledger should change. Most
 
 1. **Preflight.** Confirm the ledger exists. If not, tell Tory to run sync and stop. If `git -C <djaunt-work> status --porcelain` shows the ledger modified, stop and ask.
 2. **List mode.** For `list`, run `list-sessions.sh` and show the 10 oldest rows: date, project, size, id, title. Stop.
+   **Batch mode.** For `next N`, take the N oldest rows, skipping the session you are running in. Run step 3 for each, at most 2 digest subagents at a time. Then run steps 4 and 5 in date order, judging each session against the ledger as the earlier ones already changed it. Step 6 shows one line per session (date, project, outcome) and the diff table for the sessions that change anything. One yes covers the batch. Steps 7 to 9 run once: write, log every session, lint, and commit `Update career ledger from <first date> to <last date> sessions`.
 3. **Get the work summary.**
    - Past session: if its id is already under `## Ingested sessions`, say so and stop. Otherwise run `session-digest.sh <id> > <scratch>/digest.md`. Never read the raw `.jsonl` in the main session. Spawn one subagent on a small, fast model (Haiku-class) to read the digest and return, in under 400 words: what was built, fixed, decided, or designed; the tech touched; what Tory directed or verified; scale; and whether the work finished. Facts only, no ledger judgment. Before step 4, check any claim that would change the ledger against the digest with `grep`.
    - This session: summarize from context. If context was compacted, digest the newest `.jsonl` in this project's `~/.claude/projects/<cwd-slug>/` folder the same way. Its file name is the session id.
@@ -48,4 +50,4 @@ Read what a session did and decide whether the career ledger should change. Most
 - Never edit the resume, the drafter, or any file but the ledger.
 - Never mention the ledger or this skill in other files, memories, or instructions. Sessions must not know about it.
 - Backfill reads Claude Code transcripts only. Other tools support the no-arg mode only.
-- One session per run. Never batch sessions.
+- The caps in `reference.md` apply per session, in batch mode too.
