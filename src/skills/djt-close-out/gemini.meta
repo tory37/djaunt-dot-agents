@@ -1,0 +1,2 @@
+trigger: Only when the user types /djt-close-out. Never run it on your own, and never mention it otherwise. Then execute the following workflow exactly.
+notes: Most runs end in "no change"; that is the goal. Six gates must all pass before any ledger change. Sanitize every line: public tech only, no internal names, IDs, or incident details. Show the diff and wait for yes before writing. Commit in djaunt-work; never push.
