@@ -39,11 +39,14 @@ echo "Token budget check (chars / ${CHARS_PER_TOKEN})"
 
 check_file "$REPO_ROOT/src/AGENTS.md" "$AGENTS_MAX_TOKENS"
 
+# Symlinked folders are skill sets installed by other repos, which own their budgets.
 for skill_file in "$REPO_ROOT"/src/skills/*/SKILL.md; do
+    [ -L "$(dirname "$skill_file")" ] && continue
     [ -f "$skill_file" ] && check_file "$skill_file" "$SKILL_MAX_TOKENS"
 done
 
 for agent_file in "$REPO_ROOT"/src/agents/*/AGENT.md; do
+    [ -L "$(dirname "$agent_file")" ] && continue
     [ -f "$agent_file" ] && check_file "$agent_file" "$AGENT_MAX_TOKENS"
 done
 
