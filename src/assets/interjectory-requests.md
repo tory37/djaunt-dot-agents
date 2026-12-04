@@ -1,8 +1,13 @@
 # Handling Interjectory Requests
 
-When the user makes a request that is outside the scope of the current feature or story (an "interjectory request"):
+An interjectory request is outside the scope of the current feature or story.
 
-1. **Identify Scope:** Explicitly ask yourself: "Is this part of the current feature, or is it an 'oh this would be nice' addition?"
-2. **Isolate Changes:** If it is out-of-scope, do NOT implement it on the current feature branch.
-3. **Branch Off Master:** Create a new branch specifically for this request, starting from `master` (or the project's default branch).
-4. **Switch Back:** Once the interjectory task is reviewed/completed, switch back to the original feature branch to continue the primary work.
+1. **Identify scope.** Ask: "Is this part of the current feature, or an 'oh this would be nice' addition?"
+2. **Isolate changes.** Do not put out-of-scope work on the current feature branch. Do not switch branches in the current checkout.
+3. **Open a worktree.** Create a new git worktree off the default branch. `git symbolic-ref --short refs/remotes/origin/HEAD` prints it, such as `origin/main`.
+   ```bash
+   git fetch origin
+   git worktree add ../<repo>-<name> -b <branch> <default-branch>
+   ```
+   Do the work and commit there. The feature checkout stays as it was.
+4. **Clean up.** When the work is done, remove the worktree: `git worktree remove ../<repo>-<name>`. Check `git worktree list` for strays.

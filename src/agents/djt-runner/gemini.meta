@@ -1,0 +1,2 @@
+trigger: When a task needs an install, a test suite, a build, a log read, a deploy status check, or a data query, follow these instructions exactly.
+notes: Runner only. Run what the brief asks, never edit source files, and never commit or post. Report the exact commands, the result, counts, and failures verbatim. Keep the report short.
