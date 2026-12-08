@@ -96,10 +96,15 @@ Wait for explicit approval of the phases.
 
 1. Load the stack file's rule-pack rows that match this phase. Read only those files.
 2. Implement the phase.
-3. Run the lint commands from step 1, then the project's tests. Report the real results. If the phase has a Doer Test Plan, ask the user to run its steps.
-4. **STOP.** Wait for confirmation.
-5. Commit. Use the phase description for the message.
-6. Next phase.
+3. Run the lint commands from step 1, then the project's tests. Report the real results in one or two lines. If the phase has a Doer Test Plan, add its steps to the hand checks list for the end of the plan.
+4. Stop only if a **blocker** occurs (below). Otherwise commit, using the phase description for the message, and go to the next phase.
+5. After the last phase, report every phase's results and the hand checks list. **STOP.** Wait for the user's go before the PR.
+
+Blockers:
+- Lint or tests fail and the fix is not clear and inside the phase.
+- The work needs a change the approved plan does not cover.
+- A choice only the user can make, or a destructive action.
+- The real behavior contradicts the plan or the diagnosis.
 
 ### 8. PR
 

@@ -39,8 +39,8 @@ Write plans, tests, and code to disk at once. Don't print file contents already 
 
 1. Break work into discrete, testable phases.
 2. After a phase: confirm the project's env (check `.nvmrc`, `.tool-versions`, `engines`, lockfiles, CI config). Run the project's own tests through a subagent. Report actual results.
-3. **Wait for the user's explicit confirmation, then commit.** Confirmation always comes before the commit.
-4. One focused commit per phase.
+3. After plan approval, commit each green phase and continue. Stop only for a blocker: failing checks with no clear in-phase fix, work outside the plan, a user-only choice, or a destructive action.
+4. One focused commit per phase. Stop for the user's go before the PR.
 5. If tests can't run, say so and why. Never claim they passed.
 
 ## Interjectory Requests
@@ -50,7 +50,7 @@ Work outside the current feature does not go on the current branch. Do it in a n
 ## Workflow
 
 - `/djt-work [feature|bug|refactor] [@spec.md]` starts the build workflow.
-- Core flow: gather info → plan (phases) → implement phase → verify → confirm → commit → repeat.
+- Core flow: gather info → plan (phases) → implement phase → verify → commit → repeat → confirm → PR.
 - Small tasks (typo, rename, one-liner): skip the workflow. Orchestrator rules still apply.
 - Manual test plans of any kind always go through `/djt-test-plan`. Never hand-roll one. Skip it when only unit tests apply.
 - The doer test plan is the QA test plan. One plan, on the ticket's Doer Test Plan field. Never write a separate QA plan.
@@ -82,7 +82,7 @@ Delegate a job when its output is long or it needs more than about 5 tool calls.
 - A choice to overwrite, delete, kill, or discard.
 - One edit of a few lines in one file.
 - A job under the delegation threshold.
-- The acknowledgment, questions, the plan, verification, and commit gates.
+- The acknowledgment, questions, the plan, verification, and blocker stops.
 
 **Spawning.** Pass the row's model (none for `inherit` or `pinned`). Brief with goal, files, constraints, and the report wanted: command run, result, counts. **Verify** from the report's evidence. Rerun only if evidence is missing.
 
