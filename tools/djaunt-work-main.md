@@ -17,4 +17,4 @@ A second clone of `tory37/djaunt-work` that always stays on `main`. Sync uses a 
 
 ## What the agent reads
 
-- `resume/career-ledger.md` — the career ledger. Only `/djt-close-out` touches it. Its commits land on this clone's `main`.
+- `people/tory/resume/career-ledger.md` — the career ledger. Only `/djt-close-out` touches it. Its commits land on this clone's `main`.

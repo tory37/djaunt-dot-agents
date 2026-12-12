@@ -16,5 +16,5 @@ Tory's private job-search repo. It holds the resume source, the resume build, an
 
 ## What the agent reads
 
-- `resume/dist/` — the current built resume, `.docx` and `.pdf`.
-- `resume/drafter/PIPELINE.md` — the tailored-resume drafter. Its `ledger.md` files are run progress logs, not the career ledger.
+- `people/tory/resume/dist/` — the current built resume, `.docx` and `.pdf`.
+- `people/tory/resume/drafter/PIPELINE.md` — the tailored-resume drafter. Its `ledger.md` files are run progress logs, not the career ledger.

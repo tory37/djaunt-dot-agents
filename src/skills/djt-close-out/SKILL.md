@@ -21,7 +21,7 @@ Read what a session did and decide whether the career ledger should change. Most
 
 ## Paths
 
-- Ledger: `${DJAUNT_SRC_DIR:-~/src}/djaunt-work-main/resume/career-ledger.md`. The repo is private. Write it as if it were public anyway.
+- Ledger: `${DJAUNT_SRC_DIR:-~/src}/djaunt-work-main/people/tory/resume/career-ledger.md`. The repo is private. Write it as if it were public anyway.
 - Scripts in this skill's `scripts/` folder: `list-sessions.sh`, `session-digest.sh`, `lint-ledger.sh`.
 - Rules: `reference.md`. Read it before step 4, every run.
 
