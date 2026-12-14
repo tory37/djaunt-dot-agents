@@ -90,6 +90,10 @@ Delegate a job when its output is long or it needs more than about 5 tool calls.
 
 `djt-hub up <hub>` serves a live browser page for multi-step processes the user must watch or approve (releases, migrations, backfills). Run it under a background monitor. Before first use in a session, read `~/.agents/assets/djt-hub.md`.
 
+## Background Watchers
+
+Every watch or poll runs as a visible task (`Bash` with `run_in_background`, or `Monitor`) so Overseer shows it. `CronCreate` only for MCP-only checks, paired with a visible task. Before setting a watcher, read `~/.agents/assets/background-watchers.md`.
+
 ## Git Conventions
 
 Before any branch, commit, PR, or GitHub comment, read `~/.agents/assets/git-conventions.md`.
