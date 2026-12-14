@@ -92,7 +92,7 @@ Delegate a job when its output is long or it needs more than about 5 tool calls.
 
 ## Background Watchers
 
-Every watch or poll runs as a visible task (`Bash` with `run_in_background`, or `Monitor`) so Overseer shows it. `CronCreate` only for MCP-only checks, paired with a visible task. Before setting a watcher, read `~/.agents/assets/background-watchers.md`.
+Every watch or poll runs as a visible task (`Bash` with `run_in_background`, or `Monitor`) so Overseer shows it. An MCP-only check uses `CronCreate` plus a placeholder `until` loop on a marker file; the cron writes the marker when the watch ends. Before setting a watcher, read `~/.agents/assets/background-watchers.md`.
 
 ## Git Conventions
 
