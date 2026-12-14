@@ -52,8 +52,9 @@ Work outside the current feature does not go on the current branch. Do it in a n
 - `/djt-work [feature|bug|refactor] [@spec.md]` starts the build workflow.
 - Core flow: gather info → plan (phases) → implement phase → verify → commit → repeat → confirm → PR.
 - Small tasks (typo, rename, one-liner): skip the workflow. Orchestrator rules still apply.
-- Manual test plans of any kind always go through `/djt-test-plan`. Never hand-roll one. Skip it when only unit tests apply.
-- The doer test plan is the QA test plan. One plan, on the ticket's Doer Test Plan field. Never write a separate QA plan.
+- Local test plans (the author's checks before review) go through `/djt-test-plan`. Skip it when only unit tests apply.
+- The ticket's QA plan (the Doer Test Plan field) goes through `/djt-qa-plan`. Write it at PR time. Never wait on local testing for it.
+- Never hand-roll either plan.
 - UI/frontend design, build, or audit in a repo always goes through `/djt-frontend-design` before code. This holds inside `/djt-work`, per UI phase. Standalone mocks with no repo use the built-in Artifact Design type instead.
 
 ## Orchestrator

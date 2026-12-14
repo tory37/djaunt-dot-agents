@@ -684,7 +684,7 @@ em { color: var(--dj-text-muted); font-style: italic; }
 .checklist li.priority-high::before { border-color: var(--dj-danger); }
 .checklist li.priority-med::before  { border-color: var(--dj-warning); }
 
-/* ─── Test Steps (doer test plans) ───────────────────────────────────────── */
+/* ─── Test Steps (local test plans) ──────────────────────────────────────── */
 /* Connected vertical timeline, after djaunt-branding components/steps. */
 .test-steps {
   counter-reset: step;

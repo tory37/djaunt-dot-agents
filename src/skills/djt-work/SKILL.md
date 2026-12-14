@@ -89,14 +89,14 @@ Wait for explicit approval of the phases.
 1. Create the branch before any code.
 2. Write the first test from the table (feature: failing tests for phase 1 only).
 3. Run it. Report the real output.
-4. If the phase has behavior a person can check by hand, invoke `/djt-test-plan` for its Doer Test Plan. Source goes in `<output dir>/doer-test-plan.html`. If not (pure logic, a refactor with no behavior change), skip it. Say so in one line. Do not ask.
+4. If the phase has behavior a person can check by hand, invoke `/djt-test-plan` for its local test plan. Source goes in `<output dir>/local-test-plan.html`. If not (pure logic, a refactor with no behavior change), skip it. Say so in one line. Do not ask.
 5. If the phase touches UI, invoke `/djt-frontend-design` before writing it.
 
 ### 7. Implement, phase by phase
 
 1. Load the stack file's rule-pack rows that match this phase. Read only those files.
 2. Implement the phase.
-3. Run the lint commands from step 1, then the project's tests. Report the real results in one or two lines. If the phase has a Doer Test Plan, add its steps to the hand checks list for the end of the plan.
+3. Run the lint commands from step 1, then the project's tests. Report the real results in one or two lines. If the phase has a local test plan, add its steps to the hand checks list for the end of the plan.
 4. Stop only if a **blocker** occurs (below). Otherwise commit, using the phase description for the message, and go to the next phase.
 5. After the last phase, report every phase's results and the hand checks list. **STOP.** Wait for the user's go before the PR.
 
@@ -109,6 +109,8 @@ Blockers:
 ### 8. PR
 
 Open a PR per git conventions in AGENTS.md. Link the issue. Request review.
+
+Then run `/djt-qa-plan` for the ticket. It does not wait on the local test plan.
 
 - Commit body: why. Feature: why built this way. Bug: why it occurred and why the fix is correct. Refactor: why it was needed and what improves.
 - PR description: problem or goal for a cold reader, then (root cause for bugs), then approach.

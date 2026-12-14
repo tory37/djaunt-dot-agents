@@ -252,16 +252,16 @@
               <li>Clarify. Ask every open question in one message.</li>
               <li>Bug only: Gate A states the problem. Gate B states the root cause with a certainty level. Each gate stops for your approval.</li>
               <li>Plan. Write the phases to disk. Each design choice cites an official source. Wait for approval.</li>
-              <li>Branch. Write the first failing test. Write the doer test plan.</li>
+              <li>Branch. Write the first failing test. Write the local test plan.</li>
               <li>Per phase: implement, lint, test, stop for your check, commit.</li>
-              <li>Open the PR.</li>
+              <li>Open the PR. Write the ticket's QA plan.</li>
             </ol>
           </div>
           <div class="spec-block">
             <h3>You get</h3>
             <ul>
               <li><code>plan.html</code> (or <code>fix-plan.html</code> for a bug)</li>
-              <li><code>doer-test-plan.html</code> per phase</li>
+              <li><code>local-test-plan.html</code> per phase</li>
               <li>A branch with one commit per phase, then a PR</li>
             </ul>
           </div>
@@ -295,9 +295,9 @@
               <li>Clarify. Ask every open question in one message.</li>
               <li>Bug only: Gate A and Gate B, as in <code>/djt-work</code>. Each gate writes a brief on the failing subsystem.</li>
               <li>Plan micro-phases. Each one is the smallest change that teaches one concept.</li>
-              <li>Branch. Write the first failing test. Write the doer test plan.</li>
+              <li>Branch. Write the first failing test. Write the local test plan.</li>
               <li>Per micro-phase: load rules, find sources, write the brief, implement, lint, test, stop for your check, commit.</li>
-              <li>Open the PR.</li>
+              <li>Open the PR. Write the ticket's QA plan.</li>
             </ol>
           </div>
           <div class="spec-block">
@@ -315,17 +315,17 @@
         <div class="spec-id">
           <span class="eyebrow">Slash command</span>
           <span class="cmd">/djt-test-plan</span>
-          <code class="usage">/djt-test-plan [ticket | diff range | @spec.md | post]</code>
+          <code class="usage">/djt-test-plan [ticket | diff range | @spec.md]</code>
           <a class="src" href="https://github.com/tory37/djaunt-dot-agents/tree/main/src/skills/djt-test-plan">View source</a>
         </div>
         <div class="spec-body">
           <div class="spec-block">
             <h3>What it does</h3>
-            <p>Writes a tight manual test plan for one change. It also writes mitmweb scripts that inject faults for cases that are hard to reach. One plan serves the author and QA. There is no separate QA plan.</p>
+            <p>Writes a tight local test plan for one change. You run it before review. It also writes mitmweb scripts that inject faults for cases that are hard to reach. It is never posted. The ticket's QA plan is <code>/djt-qa-plan</code>.</p>
           </div>
           <div class="spec-block">
             <h3>Use it when</h3>
-            <p>You must test a change by hand, or QA needs steps. <code>/djt-work</code> calls it for each phase.</p>
+            <p>You must test a change by hand before review. <code>/djt-work</code> calls it for each phase.</p>
           </div>
           <div class="spec-block">
             <h3>How it runs</h3>
@@ -336,15 +336,50 @@
               <li>Ask for the environments and hosts. It never guesses an endpoint.</li>
               <li>Generate one mitmweb script per injected case.</li>
               <li>Publish the interactive plan, then stop.</li>
-              <li>After you pass it locally, post the same plan to the ticket's Doer Test Plan field.</li>
+              <li>Track your pass, fail, and skip results in the page.</li>
             </ol>
           </div>
           <div class="spec-block">
             <h3>You get</h3>
             <ul>
-              <li><code>doer-test-plan.html</code>: an interactive artifact with links, copy buttons, and result tracking</li>
-              <li>A markdown plan on the ticket for QA</li>
+              <li><code>local-test-plan.html</code>: an interactive artifact with links, copy buttons, and result tracking</li>
               <li>One <code>TCn</code> script block per injected case</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <article class="spec-row">
+        <div class="spec-id">
+          <span class="eyebrow">Slash command</span>
+          <span class="cmd">/djt-qa-plan</span>
+          <code class="usage">/djt-qa-plan [ticket | PR | diff range]</code>
+          <a class="src" href="https://github.com/tory37/djaunt-dot-agents/tree/main/src/skills/djt-qa-plan">View source</a>
+        </div>
+        <div class="spec-body">
+          <div class="spec-block">
+            <h3>What it does</h3>
+            <p>Writes the ticket's QA plan for a tester who did not build the change but knows the systems. It says what changed, where it lives, how to trigger each behavior, and what data to set up. It never waits on local testing.</p>
+          </div>
+          <div class="spec-block">
+            <h3>Use it when</h3>
+            <p>The PR is open and the ticket needs its Doer Test Plan. <code>/djt-work</code> calls it at the PR step.</p>
+          </div>
+          <div class="spec-block">
+            <h3>How it runs</h3>
+            <ol>
+              <li>Read the ticket and the diff or PR.</li>
+              <li>Keep only the cases this change can affect.</li>
+              <li>Draft the plan in markdown: what changed, where it lives, setup as properties, cases, notes.</li>
+              <li>Show you the exact text, then stop.</li>
+              <li>On your yes, post it to the ticket's Doer Test Plan field.</li>
+            </ol>
+          </div>
+          <div class="spec-block">
+            <h3>You get</h3>
+            <ul>
+              <li>A markdown plan on the ticket for QA</li>
+              <li>Setup stated as properties, never personal IDs or logins</li>
             </ul>
           </div>
         </div>
