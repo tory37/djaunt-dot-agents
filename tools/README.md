@@ -10,11 +10,12 @@ Everything this setup depends on that lives outside this repo. One file per comp
 | [`djaunt-overseer.md`](djaunt-overseer.md) | `tory37/djaunt-overseer` | Session tabs for Claude CLI in VS Code | macOS, Linux, Windows |
 | [`office-simulation.md`](office-simulation.md) | `tory37/vscode-office-simulation` | Pixel-guy office view in VS Code, used by djaunt-overseer | macOS, Linux, Windows |
 | [`djaunt-branding.md`](djaunt-branding.md) | `tory37/djaunt-branding` | Brand assets and editor and terminal themes | macOS, Linux, Windows |
-| [`djaunt-memguard.md`](djaunt-memguard.md) | `tory37/djaunt-memguard` | Memory pressure guard | macOS |
+| [`djaunt-memguard.md`](djaunt-memguard.md) | `tory37/djaunt-memguard` | Memory pressure guard | macOS, Linux |
 | [`vercel-agent-skills.md`](vercel-agent-skills.md) | `vercel-labs/agent-skills` | React and web UI rule packs, read by agents | macOS, Linux, Windows |
 | [`web-interface-guidelines.md`](web-interface-guidelines.md) | `vercel-labs/web-interface-guidelines` | Web interface rules, read by agents | macOS, Linux, Windows |
 | [`trailofbits-skills.md`](trailofbits-skills.md) | `trailofbits/skills` | Testing and secure-code rule packs, read by agents (CC-BY-SA) | macOS, Linux, Windows |
-| [`djaunt-work.md`](djaunt-work.md) | `tory37/djaunt-work` | Private resume source, drafter, and career ledger, read by `/djt-close-out` | macOS, Linux, Windows |
+| [`djaunt-work.md`](djaunt-work.md) | `tory37/djaunt-work` | Private resume source and drafter | macOS, Linux, Windows |
+| [`djaunt-work-main.md`](djaunt-work-main.md) | `tory37/djaunt-work` | Clean clone of `main` with the career ledger, read by `/djt-close-out` | macOS, Linux, Windows |
 
 ## How sync reads a tool file
 
@@ -36,7 +37,7 @@ Sync clones the repo to `$DJAUNT_SRC_DIR/<repo name>` (default `~/src`). It uses
 | `requires-hint` | no | Shown when `requires` is missing and sync could not install it. |
 | `check` | no | A shell command, run in the repo. Exit 0 means the tool is still installed. Without it, the stamp alone decides. |
 | `install` | `command` | A shell command, run in the repo. Repeat the key for several. They run in order and stop at the first failure. |
-| `install-windows` | no | Same as `install`, used instead of it on Windows. Use it when the repo's installer is Unix-only. |
+| `install-<platform>` | no | Same as `install`, used instead of it on that platform, e.g. `install-windows` when the repo's installer is Unix-only. `requires`, `requires-hint`, `check`, and `note` take the same suffix (`-darwin`, `-linux`, `-windows`). |
 | `note` | no | Printed after a successful install. |
 | `agent-doc-cmd` | no | A shell command whose output is the agent guide. |
 | `agent-doc-fallback` | no | A repo-relative file to copy when `agent-doc-cmd` fails. |

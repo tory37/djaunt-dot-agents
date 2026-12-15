@@ -7,7 +7,7 @@ kind: clone
 
 # djaunt-work
 
-Tory's private job-search repo. It holds the resume source, the resume build, the tailored-resume drafter, and the career ledger that `/djt-close-out` reads and updates.
+Tory's private job-search repo. It holds the resume source, the resume build, and the tailored-resume drafter. This clone is for working in. [`djaunt-work-main.md`](djaunt-work-main.md) is the clean copy of `main`.
 
 ## What sync does
 
@@ -16,6 +16,5 @@ Tory's private job-search repo. It holds the resume source, the resume build, th
 
 ## What the agent reads
 
-- `resume/career-ledger.md` — the career ledger. Only `/djt-close-out` touches it.
-- `resume/dist/` — the current built resume, `.docx` and `.pdf`.
-- `resume/drafter/PIPELINE.md` — the tailored-resume drafter. Its `ledger.md` files are run progress logs, not the career ledger.
+- `people/tory/resume/dist/` — the current built resume, `.docx` and `.pdf`.
+- `people/tory/resume/drafter/PIPELINE.md` — the tailored-resume drafter. Its `ledger.md` files are run progress logs, not the career ledger.

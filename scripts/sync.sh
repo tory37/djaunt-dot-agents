@@ -377,6 +377,17 @@ tool_fields() {
 }
 tool_field() { tool_fields "$1" "$2" 1; }
 
+# tool_platform_fields <file> <key> — values of <key>-<platform> when the file has any, else of <key>
+tool_platform_fields() {
+    local platform_values
+    platform_values="$(tool_fields "$1" "$2-$PREREQUISITE_PLATFORM")"
+    if [ -n "$platform_values" ]; then
+        printf '%s\n' "$platform_values"
+    else
+        tool_fields "$1" "$2"
+    fi
+}
+
 # clone_repo <owner/name> <dir> — gh when installed (private repos), else plain https (public repos)
 clone_repo() {
     if gh_is_signed_in; then
@@ -422,25 +433,21 @@ run_in_repo() { (cd "$DJAUNT_REPO_DIR" && bash -c "$1"); }
 
 # sync_command_tool <file> <name> — kind: command
 sync_command_tool() {
-    local file="$1" name="$2" revision check requirement installs windows_installs cmd output note
+    local file="$1" name="$2" revision check requirement installs cmd output note
     revision="$(git -C "$DJAUNT_REPO_DIR" rev-parse HEAD 2>/dev/null || echo unknown)"
-    check="$(tool_field "$file" check)"
+    check="$(tool_platform_fields "$file" check)"
     if stamp_matches "$name-rev" "$revision" && { [ -z "$check" ] || run_in_repo "$check" >/dev/null 2>&1; }; then
         ok "$name up to date (${revision:0:7})"
         return 0
     fi
 
-    requirement="$(tool_field "$file" requires)"
+    requirement="$(tool_platform_fields "$file" requires)"
     if [ -n "$requirement" ] && ! command -v "$requirement" >/dev/null 2>&1; then
-        warn "$requirement not found — skipping $name install ($(tool_field "$file" requires-hint))"
+        warn "$requirement not found — skipping $name install ($(tool_platform_fields "$file" requires-hint))"
         return 0
     fi
 
-    installs="$(tool_fields "$file" install)"
-    if $IS_WINDOWS; then
-        windows_installs="$(tool_fields "$file" install-windows)"
-        [ -z "$windows_installs" ] || installs="$windows_installs"
-    fi
+    installs="$(tool_platform_fields "$file" install)"
     [ -n "$installs" ] || { warn "$name has no install line — skipping"; return 0; }
     while IFS= read -r cmd; do
         [ -n "$cmd" ] || continue
@@ -453,7 +460,7 @@ sync_command_tool() {
 
     write_stamp "$name-rev" "$revision"
     ok "$name installed (${revision:0:7})"
-    note="$(tool_field "$file" note)"
+    note="$(tool_platform_fields "$file" note)"
     [ -z "$note" ] || ok "$note"
 }
 
@@ -530,7 +537,7 @@ sync_tool() {
         *) warn "$name supports $platforms only — skipping"; return 0 ;;
     esac
 
-    requirement="$(tool_field "$file" requires)"
+    requirement="$(tool_platform_fields "$file" requires)"
     if [ -n "$requirement" ]; then
         ensure_prerequisite "$requirement" || true
         [ "$requirement" != "gh" ] || gh_is_signed_in || warn "gh is not signed in. Run: gh auth login"

@@ -5,7 +5,7 @@
 set -euo pipefail
 
 PROJECTS_DIR="${CLAUDE_PROJECTS_DIR:-$HOME/.claude/projects}"
-LEDGER="${DJAUNT_SRC_DIR:-$HOME/src}/djaunt-work/resume/career-ledger.md"
+LEDGER="${DJAUNT_SRC_DIR:-$HOME/src}/djaunt-work-main/people/tory/resume/career-ledger.md"
 SHOW_INGESTED=false
 [ "${1:-}" = "--all" ] && SHOW_INGESTED=true
 

@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-LEDGER="${1:-${DJAUNT_SRC_DIR:-$HOME/src}/djaunt-work/resume/career-ledger.md}"
+LEDGER="${1:-${DJAUNT_SRC_DIR:-$HOME/src}/djaunt-work-main/people/tory/resume/career-ledger.md}"
 [ -f "$LEDGER" ] || { echo "ledger not found: $LEDGER" >&2; exit 1; }
 
 awk '
