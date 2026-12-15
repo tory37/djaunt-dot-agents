@@ -2,6 +2,21 @@
 
 This is the portable AI agent config repo. It is **not** a product project — it is the source of truth for global AI instructions and skills deployed to all AI tools on this machine. Edit here; sync to propagate.
 
+## Public repo — scrub before every commit and push
+
+This repo is public on GitHub. Nothing company-specific goes in it: no employer, coworker, or customer names, no internal service, ticket, environment, or field names, no account IDs, and no company skills, agents, or examples. Examples use generic names (`PROJ-1234`, `staging`, `production`, "a teammate"). Company material lives in `~/.agents/extensions/` or the company's own repo.
+
+Before every commit, and again before every push:
+
+1. `git status --short` — no untracked company files in the tree. Never `git add -A` here; add files by name.
+2. Read the outgoing change in full: `git diff --cached` before a commit, `git log -p origin/main..HEAD` before a push. Commit messages count.
+3. Run the term check. It must print nothing:
+   ```bash
+   git log -p origin/main..HEAD | grep -n -i -w -F -f ~/.agents/private-terms.txt
+   ```
+   `~/.agents/private-terms.txt` is a local list, one term per line, kept outside this repo. Never commit it. If it is missing, stop and ask for it.
+4. A match means rewrite and re-check before pushing. If company content was already pushed, tell the user, then scrub the whole history (`git filter-repo --replace-text`) and force-push, on their go.
+
 ## Directory structure
 
 ```
