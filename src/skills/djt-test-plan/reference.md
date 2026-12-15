@@ -2,6 +2,8 @@
 
 Full rules for `SKILL.md`. Read this before Step 1. Section numbers match `SKILL.md`.
 
+This is the author's local plan. It is never posted. The ticket's QA plan is `/djt-qa-plan`, which reuses the **Test plan table rules**, **Scripts section**, and **mitmproxy script conventions** below.
+
 ## Principles (non-negotiable)
 
 1. **Tight, change-driven scope.** A case belongs in the plan only if its outcome *could change because of this change* — it hits a path the diff touched, a branch whose condition moved, or behavior the source explicitly claims. Everything else is out of scope. Do not list or explain what is out of scope — the plan's silence is the answer.
@@ -11,8 +13,8 @@ Full rules for `SKILL.md`. Read this before Step 1. Section numbers match `SKILL
 5. **See-it-or-ask URL resolution.** Bake in only values you can directly observe in the repo or the source. If a target host or link is not discoverable, **ask the user** — never guess, synthesize, or pattern-match a production endpoint.
 6. **Terse case rows.** One line of intent + terse steps + inline expected result per case. Setup stated once, never repeated per case. Scripts referenced by name, never embedded in a row.
 7. **Honest about confidence.** Flag speculative cases vs. certain ones, and list gaps.
-8. **Executable as written.** Anything the reader must type, paste, or run has a **copy button** (doer artifact) or sits in its **own code block** (posted plan — Jira and GitHub render a copy button per block). Anything the reader must open is a **link**. The reader should never retype a value or hunt for a URL.
-9. **No secrets.** Never put passwords, tokens, or API keys in either plan. Test account emails and student/org IDs are fine. For credentials, say where to find them.
+8. **Executable as written.** Anything the reader must type, paste, or run has a **copy button**. Anything the reader must open is a **link**. The reader should never retype a value or hunt for a URL.
+9. **No secrets.** Never put passwords, tokens, or API keys in the plan. Test account emails and student/org IDs are fine. For credentials, say where to find them.
 
 ---
 
@@ -26,7 +28,7 @@ Determine **what changed**, **why**, and **where the request came from**.
 - If a ticket/spec/prose is given, read it for intent and acceptance criteria.
 - Use both when both are available: the diff supplies the *mechanism* (where to inject faults), the ticket supplies the *intent* (what to assert).
 - If you have neither a diff nor a description, say so and ask the user what changed before continuing.
-- **Resolve the plan destination now** (see Step 8) and collect the links the doer will need: ticket, PR, app URLs per environment, log/dashboard links, design links. Only collect what you can see (Principle 5).
+- Collect the links the author will need: ticket, PR, app URLs per environment, log/dashboard links, design links. Only collect what you can see (Principle 5).
 
 ### Step 2 — Derive the change-driven test cases
 
@@ -80,75 +82,50 @@ Scripts always ship as **heredoc blocks inside the plan** — never as files in 
 
 ### Step 6 — Write the plan
 
-One plan. QA runs it as written, so write every row for a tester with no repo access: what they see and do. No repo paths, function names, stack traces, or root cause. Environment-specific values (local vs deployed) go in Setup and Notes (Principle 3). Follow the **Doer plan artifact** spec below. Publish it, give the user the link, then **stop**.
+Write every row as what the author sees and does. Keep rows free of root cause and stack traces; local run commands, branch, and accounts go in Setup. Environment-specific values (local vs deployed) go in Setup and Notes (Principle 3). Mark each row **agent** (the agent can run it: CLI, AWS, MCP, curl, local app, scripts, test data setup) or **hand check** (it needs a person: a UI click-through, or a visual judgment such as exact pixels). Follow the **Local plan artifact** spec below. Publish it, then go to Step 7.
 
-### Step 7 — Wait for the doer's result
+### Step 7 — Run the plan
 
-The user runs the plan and reports back. Handle each outcome:
+The agent runs the plan. The author takes over only where a person must.
 
-- **Failures found** — the change needs fixing. Fix, then update the same artifact (the case list may change).
-- **All pass / local validation done** — proceed to Step 8.
-- **Rows skipped** (no account, no device, no flag) — keep them in the plan and mark them skipped. QA picks them up.
+1. Do all setup first: branch, local app, test data, flags, proxy. Hand checks start with setup already done.
+2. Run every **agent** row in order. Record Pass / Fail and a short note in the artifact. Re-publish it.
+3. Handle each outcome:
+   - **Agent row fails, fix is clear and inside the change** — fix, re-run, update the same artifact (the case list may change).
+   - **Agent row fails, no clear fix** — stop and report it.
+   - **Row is blocked on setup** (account, flag, test data) — set it up and run it.
+   - **Agent cannot set it up, or it needs a person or a device** — make it a hand check and name what is missing. Never skip a row: every row in the plan proves the change works.
+   - **Setup needs access the agent must not use** (prod writes, another team's config) — stop and report it.
+4. If **hand check** rows remain, give the author the list with the artifact link, and stop. Under `/djt-work`, add them to the phase's hand checks list instead, and do not stop. Use the artifact's **Copy results** output when the author pastes it. Otherwise ask for a one-line outcome per row.
 
-If the user pasted the artifact's **Copy results** output, use it. Otherwise ask for a one-line outcome per row.
-
-### Step 8 — Post the plan to the ticket's Doer Test Plan field
-
-Only after the doer confirms local validation. Post the same plan, converted to markdown per the **Ticket plan format** below. Never write a separate QA plan. Never offer one.
-
-Find the destination. The source of the request wins. Signals, strongest first:
-
-1. **A resource the user named** — a ticket URL, PR URL, card, or Slack thread.
-2. **A ticket** — the input is a ticket key, the current branch matches a ticket pattern (e.g. `PROJ-####`).
-3. **An open PR** for the current branch (`gh pr view`).
-4. **Where the request originated in this conversation** — a pasted ticket, thread, or link.
-
-Typical cases:
-
-- **Ticket in current work** — the common case. Set the ticket's **Doer Test Plan** field. A PR for the same change does not change this.
-- **PR only, no ticket** — post a PR comment.
-- **Request started in a thread, doc, or other tool** — post there if you can write to it. Otherwise ask.
-
-**When the destination is clear**, say it in one line, then post: "Plan going to PROJ-1615, Doer Test Plan field."
-
-**When it is unclear, ask before posting.** Unclear means: two candidates that disagree (different tickets), none found, or a destination you cannot write to. Post to exactly one place.
-
-Mechanics:
-
-- **Jira** — look up the Doer Test Plan field by name in the issue metadata, then set it with the Jira tool available (MCP or CLI). If the field already has content, show it and ask before replacing.
-- **PR** — `gh pr comment`.
-- **Anywhere else** — use that tool if it exists; otherwise ask.
-- **If the post fails, or no remote place exists** — write `.agents/output/<type>/<slug>/test-plan.md` and say why. Do not retry silently or suggest another host.
-
-The posted plan is the only markdown copy. No local copy unless the post failed.
-
-### Step 9 — Present a summary
+### Step 8 — Present a summary
 
 In the terminal, short:
 
-- **After the artifact:** the change under test, count of cases, which carry scripts, environments covered, the artifact link, and the line "Plan will go to `<destination>` — say so if wrong." Restate any gaps or values you had to ask for.
-- **After the post:** where it landed (field, comment link, or file path), and which rows are marked skipped.
+- **After the artifact:** the change under test, count of cases, which carry scripts, environments covered, and the artifact link. Restate any gaps or values you had to ask for.
+- **After the run:** pass / fail counts and the hand checks left for the author, each with what it needs.
 
 ---
 
-## Doer plan artifact
+## Local plan artifact
 
-Publish as an **Artifact** (private by default). Before writing it, load the `artifact-design` skill and follow its page contract. Write the source file to `.agents/output/<type>/<slug>/doer-test-plan.html` (`bugs/`, `features/`, or `techdebt/` per change type), then publish that path. Re-publish the same path to update.
+Publish as an **Artifact** (private by default). Before writing it, load the `artifact-design` skill and follow its page contract. Write the source file to `.agents/output/<type>/<slug>/local-test-plan.html` (`bugs/`, `features/`, or `techdebt/` per change type), then publish that path. Re-publish the same path to update.
 
 If no Artifact tool exists, produce the same page as a self-contained styled HTML file per the **HTML Output Convention** in AGENTS.md (inline JS for copy buttons) and give the user the file path.
 
 The page contains, in this order:
 
 1. **Header** — the change under test, linked to the PR or ticket. Chips for environment and ticket key.
-2. **Links** — everything the doer will open: ticket, PR, app URL per environment, the mitmweb UI (`http://127.0.0.1:19191`) when a proxy is in play, log or dashboard links, design links. Only links you can see or the user supplied (Principle 5). No broken or guessed links.
+2. **Links** — everything the author will open: ticket, PR, app URL per environment, the mitmweb UI (`http://127.0.0.1:19191`) when a proxy is in play, log or dashboard links, design links. Only links you can see or the user supplied (Principle 5). No broken or guessed links.
 3. **Setup** — a short checklist, one line per item, each with a copy button on anything runnable or pasteable: branch checkout, local run command, test account email, student/org ID, flag name. Not repeated per case. When injection is in play, add the proxy-start step and point at the Scripts section.
 4. **Cases** — one table, sequenced per Principle 2. Row order *is* run order. Each row has:
+   - an **agent** or **hand check** tag,
    - the `Do` and `Expect` text,
-   - a **Pass / Fail / Skip** control and an optional note field.
+   - a **Pass / Fail** control and an optional note field. The agent fills these for agent rows.
    - Any value a row tells the tester to type or paste gets its own copy button.
 5. **Notes** — the short bullet list (see **Test plan table rules**).
 6. **Scripts** — every script, per the block granularity rule below. Each block has a copy button. Each script ships with its `mkdir -p ~/tc-scripts/<key>/` + heredoc install block.
-7. **Copy results** — a button that copies the pass/fail/skip state and notes as markdown, for pasting back to the agent.
+7. **Copy results** — a button that copies the pass/fail state and notes as markdown, for pasting back to the agent.
 
 Copy-button rules:
 
@@ -162,27 +139,9 @@ Keep the length budget from the table rules. The artifact adds links, buttons, a
 
 ---
 
-## Ticket plan format
-
-A **handoff document**: markdown, never HTML. It is the same plan as the artifact, not a second plan. Written in Tory's voice (blunt, plain, no fluff), pitched at the tester.
-
-Structure — nothing else:
-
-- **Heading** — one line: the change under test, linked to the PR or ticket.
-- **What changed** — one or two plain sentences on what the tester will notice. No root cause.
-- **Dev-verified** — one line: what the author already confirmed locally, and which rows were skipped.
-- **Setup** — one sentence. Environment, account/data precondition, whether a proxy is needed.
-- **Cases** — the table from the rules below.
-- **Notes** — the bullet list from the rules below.
-- **Scripts** — only when a row needs injection. Fully self-contained, since the tester has no repo.
-
-No local paths other than `~/tc-scripts/<key>/`. No repo references. Every runnable thing is in its own fenced code block, so it gets a copy button.
-
----
-
 ## Test plan table rules
 
-Applies to the case table in both plans. **A table, not prose.**
+Applies to the case table. `/djt-qa-plan` uses the same rules. **A table, not prose.**
 
 **Length budget, enforced:** the plan must be shorter than the change deserves, not longer. A small diff gets one heading, one setup line, one table, and a handful of notes. Nothing else. If it runs past that, compress — do not add sections.
 
@@ -203,7 +162,7 @@ Applies to the case table in both plans. **A table, not prose.**
   - a target that is hard to hit or measure (exact pixel bands, timing windows),
   - **known-expected behavior that looks like a bug** — say "expected, tracked on `<TICKET>`, not a regression", so it does not get filed against this change,
   - collateral a tester will trip over (a dev tool that is unreachable in this state),
-  - which rows need an account, flag, or physical device that may not exist, and that they are skippable.
+  - which rows need an account, flag, or physical device the agent cannot set up. Those rows are hand checks.
 
   This list replaces a separate Gaps section for anything a note can carry.
 - **Gaps / confidence** — only for a case you could not write at all, or a value nobody could supply. Anything a Notes bullet can carry belongs there instead. Omit the section entirely otherwise, which is the common case.
@@ -212,7 +171,7 @@ Applies to the case table in both plans. **A table, not prose.**
 
 A frontend fix to a modal's close button plus two new dismiss gestures — five changed files. The case table and notes for the whole plan:
 
-> ## Doer test plan — [PR 6009](https://example.invalid/pr/6009)
+> ## Local test plan — [PR 6009](https://example.invalid/pr/6009)
 >
 > staging, no proxy. Need a student with a reading-comprehension passage that has a reference story — the story button appears once the questions start.
 >
@@ -231,15 +190,15 @@ A frontend fix to a modal's close button plus two new dismiss gestures — five 
 > - The off-book band is narrow — roughly 41px left, 68px right at 1366 wide. Aim at the screen edge.
 > - Nonverbal question 2+ still auto-opens the passage with the arrow and replays the intro audio. Expected, tracked on PROJ-2529 — not a regression.
 > - The debug menu cannot be opened while the story is up.
-> - Case 1 needs an feature-flag account; skip it if none exists on staging. Case 6 needs a physical iPad.
+> - Case 1 needs an feature-flag account; create one on staging if none exists. Case 6 needs a physical iPad (hand check).
 
-Note what it does *not* contain: no restatement of the bug, no root-cause summary, no list of what the unit tests already cover, no per-case importance label, no rationale paragraphs, and no Gaps section — the two genuine gaps are the last Notes bullet. In the doer artifact, this same table also carries links, copy buttons, and result controls. In the posted plan, it is converted to markdown per Step 8.
+Note what it does *not* contain: no restatement of the bug, no root-cause summary, no list of what the unit tests already cover, no per-case importance label, no rationale paragraphs, and no Gaps section — the two genuine gaps are the last Notes bullet. In the artifact, this same table also carries links, copy buttons, and result controls.
 
 ---
 
 ## Scripts section
 
-At the bottom of both plans, after all cases. One block per script, titled `TC{n} Script`. Contains: the full mitmweb command per environment and the Python script body.
+At the bottom of the plan, after all cases. One block per script, titled `TC{n} Script`. Contains: the full mitmweb command per environment and the Python script body.
 
 **Block granularity = one independently-run unit per block.** A unit is the set of commands the tester runs in one go without stopping:
 
@@ -248,7 +207,7 @@ At the bottom of both plans, after all cases. One block per script, titled `TC{n
 - Each per-environment mitmweb command is its own unit (one block each, since the tester picks exactly one).
 - Each script's `mkdir -p` + heredoc install is one unit.
 
-Every block gets a copy button (doer artifact) or its own fenced block (posted plan). Splitting commands that belong together is just as bad as grouping commands that must be chosen between.
+Every block gets a copy button in the artifact, or its own fenced block in a markdown plan. Splitting commands that belong together is just as bad as grouping commands that must be chosen between.
 
 Example shape for two environments:
 
@@ -320,7 +279,7 @@ The reproduction primitive is **operation-level fault injection on a shared Grap
               pass # Ignore invalid JSON
   ```
 
-- **Heredocs, no repo files.** Both plans ship each script as a `mkdir -p ~/tc-scripts/<key>/` + heredoc block the reader pastes once (`<key>` = the ticket key, else a short slug). No per-environment folders, no README files, no repo copies. Name each file after its case (`tc7-fail-getlicenses.py`).
+- **Heredocs, no repo files.** A plan ships each script as a `mkdir -p ~/tc-scripts/<key>/` + heredoc block the reader pastes once (`<key>` = the ticket key, else a short slug). No per-environment folders, no README files, no repo copies. Name each file after its case (`tc7-fail-getlicenses.py`).
 - **Why the host still matters** even though scripts are host-agnostic: `--allow-hosts` prevents a prod fault from misfiring on local traffic and reduces mitmweb UI noise; any non-GraphQL/URL-based case needs the URL explicitly.
 - **Every command is fully populated with real values — no `<placeholders>`** in the shipped plan. Each environment gets its own command block; there is no reason to leave any variable for the reader to fill in.
 - **Paths are always absolute or home-relative** — never a bare filename. The reader opens the plan cold and does not know which folder to `cd` into. Use `~/tc-scripts/<key>/tc1-fail-x.py`.

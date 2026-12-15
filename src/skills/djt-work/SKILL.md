@@ -34,6 +34,23 @@ One workflow for features, bugs, and refactors. Phases, tests, user gate, commit
 | First test | Failing test for phase 1 | Failing test that reproduces the bug | Existing tests pass (parity baseline) |
 | Extra gates | none | Gate A before investigating, Gate B before fixing | none |
 
+## Two test plans
+
+Both run in every normal flow that has behavior a person can check. They are separate plans.
+
+| | Local test plan | QA plan |
+|---|---|---|
+| Skill | `/djt-test-plan` | `/djt-qa-plan` |
+| Job | Prove the change works, before review | Let someone who did not build it verify it |
+| Reader | This agent runs it. The author does only the hand checks | QA or an agent with no repo access |
+| When | Written in step 6, per phase. The agent runs it in step 7 | Written in step 8, right after the PR opens |
+| Lands | `<output dir>/local-test-plan.html` | The ticket's Doer Test Plan field, on the user's yes |
+| Gate | None | Never waits on the local plan |
+
+- Run every local plan row you can (CLI, AWS, MCP, curl, a local app, scripts, test data setup). Do the setup for the rest. Only rows that need a person (a UI click-through, a visual judgment) go on the hand checks list.
+- Run one case per record shape the change can meet (each type, status, or locale) against the real environment. Mocks do not prove that a live API accepts the data.
+- Skip both only when the change has no behavior a person can check (pure logic, a refactor with no behavior change). Say so in one line.
+
 ## Steps
 
 Do not skip a gate without user confirmation.
@@ -89,14 +106,14 @@ Wait for explicit approval of the phases.
 1. Create the branch before any code.
 2. Write the first test from the table (feature: failing tests for phase 1 only).
 3. Run it. Report the real output.
-4. If the phase has behavior a person can check by hand, invoke `/djt-test-plan` for its Doer Test Plan. Source goes in `<output dir>/doer-test-plan.html`. If not (pure logic, a refactor with no behavior change), skip it. Say so in one line. Do not ask.
+4. Write the phase's local test plan with `/djt-test-plan` (see **Two test plans**). Skip it per that section, in one line. Do not ask.
 5. If the phase touches UI, invoke `/djt-frontend-design` before writing it.
 
 ### 7. Implement, phase by phase
 
 1. Load the stack file's rule-pack rows that match this phase. Read only those files.
 2. Implement the phase.
-3. Run the lint commands from step 1, then the project's tests. Report the real results in one or two lines. If the phase has a Doer Test Plan, add its steps to the hand checks list for the end of the plan.
+3. Run the lint commands from step 1, then the project's tests. Run the phase's local test plan per **Two test plans**. Report the real results in one or two lines. Add its hand checks to the hand checks list for the end of the plan. Do not stop for them.
 4. Stop only if a **blocker** occurs (below). Otherwise commit, using the phase description for the message, and go to the next phase.
 5. After the last phase, report every phase's results and the hand checks list. **STOP.** Wait for the user's go before the PR.
 
@@ -109,6 +126,8 @@ Blockers:
 ### 8. PR
 
 Open a PR per git conventions in AGENTS.md. Link the issue. Request review.
+
+Then write the QA plan with `/djt-qa-plan` (see **Two test plans**), unless the skip rule there applies. Show the user the exact text. Post it to the ticket on a yes.
 
 - Commit body: why. Feature: why built this way. Bug: why it occurred and why the fix is correct. Refactor: why it was needed and what improves.
 - PR description: problem or goal for a cold reader, then (root cause for bugs), then approach.

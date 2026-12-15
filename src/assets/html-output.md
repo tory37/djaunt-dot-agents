@@ -76,7 +76,7 @@ Use `badge-critical`, `badge-warning`, `badge-suggestion`, `badge-complete`, `ba
 | `.finding-card` + `.critical/.warning/.suggestion/.positive` | Review findings |
 | `.finding-header`, `.finding-title`, `.finding-body`, `.finding-file` | Finding card anatomy |
 | `.checklist` | Unordered list with checkbox-style bullets |
-| `.test-steps` + `.test-step` | Numbered manual test steps (doer plans) |
+| `.test-steps` + `.test-step` | Numbered manual test steps (local test plans) |
 | `.test-step .checkpoint` | Expected outcome inside a test step |
 | `.meta-block` + `.meta-item` | Key/value metadata grid |
 | `.section` + `.accent/.success/.warning/.danger` | Left-bordered content block |
