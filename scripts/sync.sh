@@ -217,8 +217,54 @@ if [ -d "$HOME/.claude" ]; then
     link_file "$AGENTS_DIR/AGENTS.md" "$HOME/.claude/CLAUDE.md"
     ok "Linked ~/.agents/AGENTS.md → ~/.claude/CLAUDE.md"
 
-    link_dir "$AGENTS_DIR/skills" "$HOME/.claude/skills"
-    ok "Linked ~/.agents/skills → ~/.claude/skills"
+    # ~/.claude/skills also holds other repos' skills, so link one skill at a time and never point the
+    # directory into this repo: anything another installer writes there would land in this public repo.
+    CLAUDE_SKILLS_DIR="$HOME/.claude/skills"
+    LINKED_SKILLS_LIST="$AGENTS_DIR/claude-skills-linked.txt"
+    if [ -L "$CLAUDE_SKILLS_DIR" ]; then
+        rm -f "$CLAUDE_SKILLS_DIR"
+        ok "Replaced the ~/.claude/skills directory link with a real directory"
+    fi
+    mkdir -p "$CLAUDE_SKILLS_DIR"
+
+    # is_owned_skill_link <path> — true when sync created <path> from ~/.agents/skills
+    is_owned_skill_link() {
+        local path="$1"
+        if $IS_WINDOWS; then
+            grep -qxF "$(basename "$path")" "$LINKED_SKILLS_LIST" 2>/dev/null
+        elif [ -L "$path" ]; then
+            case "$(readlink "$path")" in
+                "$AGENTS_DIR/skills/"*) return 0 ;;
+                *) return 1 ;;
+            esac
+        else
+            return 1
+        fi
+    }
+
+    for skill_link in "$CLAUDE_SKILLS_DIR"/*; do
+        { [ -e "$skill_link" ] || [ -L "$skill_link" ]; } || continue
+        skill_name=$(basename "$skill_link")
+        if is_owned_skill_link "$skill_link" && [ ! -d "$AGENTS_DIR/skills/$skill_name" ]; then
+            rm -rf "$skill_link"
+            ok "Removed stale skill ~/.claude/skills/$skill_name"
+        fi
+    done
+
+    linked_skill_names=""
+    for skill_dir in "$AGENTS_DIR"/skills/*/; do
+        [ -f "$skill_dir/SKILL.md" ] || continue
+        skill_name=$(basename "$skill_dir")
+        skill_link="$CLAUDE_SKILLS_DIR/$skill_name"
+        if { [ -e "$skill_link" ] || [ -L "$skill_link" ]; } && ! is_owned_skill_link "$skill_link"; then
+            warn "~/.claude/skills/$skill_name belongs to something else — skipping $skill_name"
+            continue
+        fi
+        link_dir "$AGENTS_DIR/skills/$skill_name" "$skill_link"
+        linked_skill_names="${linked_skill_names}${skill_name}"$'\n'
+    done
+    printf '%s' "$linked_skill_names" > "$LINKED_SKILLS_LIST"
+    ok "Linked each skill in ~/.agents/skills into ~/.claude/skills"
 
     # ~/.claude/agents also holds other repos' agents, so link one file at a time and never replace the directory.
     CLAUDE_AGENTS_DIR="$HOME/.claude/agents"

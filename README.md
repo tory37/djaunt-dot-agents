@@ -126,6 +126,10 @@ notes:   File argument: instead of @path syntax, provide the path as plain text.
 - `trigger` — the natural-language "when to use this" line prepended before the skill body in GEMINI.md
 - `notes` — optional Gemini-specific caveat rendered as a blockquote (omit the line if not needed)
 
+### Company-specific content stays out of this repo
+
+This repo is public. Nothing tied to an employer goes in it: no company, coworker, or customer names, no internal service, ticket, or environment names, no field IDs, and no company skills or agents. Examples use generic names. Company material goes in `~/.agents/extensions/` (below) or in the company's own repo. `sync.sh` links each skill into `~/.claude/skills` one at a time, so a company installer that writes there never writes into this repo.
+
 ### Machine-specific extensions
 
 Drop `.md` files in `~/.agents/extensions/` on any machine. The script detects them and injects `@<path>` references into the local `~/.agents/AGENTS.md`, replacing the `PROJECT_EXTENSIONS_PLACEHOLDER` comment.
