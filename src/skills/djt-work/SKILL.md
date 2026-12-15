@@ -125,6 +125,8 @@ Blockers:
 
 ### 8. PR
 
+Never open a PR without a `/djt-code-review` verdict on the branch's final commit. If commits landed after the step 7 review, run it again first.
+
 Open a PR per git conventions in AGENTS.md. Link the issue. Request review.
 
 Then write the QA plan with `/djt-qa-plan` (see **Two test plans**), unless the skip rule there applies. Show the user the exact text. Post it to the ticket on a yes.
