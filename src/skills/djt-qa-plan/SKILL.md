@@ -1,6 +1,6 @@
 ---
 name: djt-qa-plan
-description: "Write the ticket's QA plan (the Doer Test Plan field) for a tester who did not build the change but knows the systems: what changed, where it lives, how to trigger it, the data it needs, and the cases to check. Posts only on an explicit yes. Use at PR time, or for 'write the QA plan', 'doer test plan', or 'QA steps for the ticket'. /djt-qa-plan [ticket | PR | diff range]"
+description: "Write the ticket's QA plan (the Doer Test Plan field) for a tester who did not build the change but knows the systems: what changed, where it lives, how to trigger it, the data it needs, and the cases to check. Posts only on an explicit yes. Use at PR time, or for 'write the QA plan', 'doer test plan', 'QA steps for the ticket', or 'post the plan'. /djt-qa-plan [ticket | PR | diff range]"
 trigger: /djt-qa-plan
 ---
 
@@ -27,11 +27,11 @@ State what you could not determine. Never guess a host, table, log group, or scr
 
 ## Steps
 
-1. **Gather.** Read the ticket (description, acceptance criteria, comments) and the diff or PR. The ticket gives intent. The diff gives the services, Lambdas, tables, queues, log groups, and screens the change touches, and the conditions it keys off.
+1. **Gather.** Read the ticket (description, acceptance criteria, comments, and the current Doer Test Plan field) and the diff or PR. The ticket gives intent. The diff gives the services, Lambdas, tables, queues, log groups, and screens the change touches, and the conditions it keys off.
 2. **Derive cases.** Change-scoped only: a case belongs if its outcome could change because of this change. Apply the scope, sequencing, and table rules in `~/.agents/skills/djt-test-plan/reference.md` (**Principles 1-3**, **Test plan table rules**).
 3. **Draft** per **Plan format** in `reference.md`. Markdown, Tory's voice. Read `~/.agents/assets/handoff-documents.md` and `~/.agents/assets/voice.md` first.
-4. **Show Tory the exact text.** One line names the destination: "Plan going to PROJ-1615, Doer Test Plan field." Stop and wait.
-5. **Post only on an explicit yes.** Read the field first. If it has content, show it and ask before replacing. Then post per **Posting** in `reference.md`. If there is no ticket, or the post fails, use the fallback there.
+4. **Show Tory the exact text.** One line names the destination: "Plan going to PROJ-1615, Doer Test Plan field." If the field has content, show it too and say the draft replaces it. One yes covers the text and the replacement. Stop and wait.
+5. **Post only on an explicit yes.** Post per **Posting** in `reference.md`. If there is no ticket, or the post fails, use the fallback there.
 6. **Summary.** One or two lines: where it landed, case count, any setup the tester may not be able to make.
 
 ## Rules
@@ -39,5 +39,5 @@ State what you could not determine. Never guess a host, table, log group, or scr
 - **Setup is properties, never identities.** Write "a PILOT assignment with an activity in status `scoring`". Never a student, org, or user ID, a username, or a password.
 - **Observable expectations.** Each `Expect` cell names what the tester sees: a screen state, a log line, a field value. When a command is the clearest check, put it in its own fenced block with the exact expected line or value.
 - **No internals.** No root cause, repo paths, function names, or stack traces. Name services, Lambdas, log groups, tables, queues, and screens: those are where the tester looks.
-- **Fault injection only as a last resort.** Add a mitmweb script only when a case cannot be reached any other way. Follow **Scripts section** and **mitmproxy script conventions** in `~/.agents/skills/djt-test-plan/reference.md`. Each script is a self-contained heredoc in its own fenced block.
+- **Fault injection only as a last resort.** Add a mitmweb script only when a case cannot be reached any other way. Follow **Scripts section** and **mitmproxy script conventions** in `~/.agents/skills/djt-test-plan/reference.md`. Script hosts come from its **Step 4** (Principle 5): confirmed by the user or seen in the repo, never a guess. Each script is a self-contained heredoc in its own fenced block.
 - **Ticket-posting rule applies.** Nothing goes on the ticket without Tory's yes on that exact text. Subagents never post.

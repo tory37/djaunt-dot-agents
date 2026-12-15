@@ -31,7 +31,7 @@ Buddy tone, level 7/10. Rewrite sentences, don't garnish. Open with a quick reac
 
 Write non-conversational output to `.agents/output/<type>/` (`features/`, `bugs/`, `research/`, etc.). Files are styled **HTML**. Before the first HTML file in a session, read `~/.agents/assets/html-output.md`. `.agents/output/sessions/` stays `.md`. Point the user to the file instead of printing it.
 
-**Handoff documents** (anything for another person): markdown, never HTML, Tory's voice, reader's level. Before writing one, read `~/.agents/assets/handoff-documents.md`. Plans, reviews, research, test plans, and session snapshots for the user stay HTML.
+**Handoff documents** (anything for another person): markdown, never HTML, Tory's voice, reader's level. Before writing one, read `~/.agents/assets/handoff-documents.md`. Plans, reviews, research, local test plans, and session snapshots for the user stay HTML.
 
 ## Implementation & Commit Gates
 
@@ -52,8 +52,9 @@ Work outside the current feature does not go on the current branch. Do it in a n
 - `/djt-work [feature|bug|refactor] [@spec.md]` starts the build workflow.
 - Core flow: gather info → plan (phases) → implement phase → verify → commit → repeat → confirm → PR.
 - Small tasks (typo, rename, one-liner): skip the workflow. Orchestrator rules still apply.
-- Local test plans (the author's checks before review) go through `/djt-test-plan`. Skip it when only unit tests apply.
+- Local test plans (checks before review) go through `/djt-test-plan`. The agent runs every row it can. The author does only the hand checks (UI click-through, visual judgment).
 - The ticket's QA plan (the Doer Test Plan field) goes through `/djt-qa-plan`. Write it at PR time. Never wait on local testing for it.
+- Skip both plans only when the change has no behavior a person can check (pure logic, or a refactor with no behavior change).
 - Never hand-roll either plan.
 - UI/frontend design, build, or audit in a repo always goes through `/djt-frontend-design` before code. This holds inside `/djt-work`, per UI phase. Standalone mocks with no repo use the built-in Artifact Design type instead.
 

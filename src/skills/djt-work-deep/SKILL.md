@@ -81,7 +81,7 @@ State the tool-call budget for the phase first.
 2. **Research.** Read **Research** in `reference.md`. Find a source for each claim: the stack file's tier 1 docs, `~/.agents/skills/djt-harness/scripts/docs-mcp`, then repo precedent. Open each page. Confirm it says what you claim.
 3. **Brief.** Read **Briefs** in `reference.md`. Copy `brief-template.html` to `briefs/NN-<slug>.html`. Fill in Problem, Background, Solution, and Evidence. Apply the hard block.
 4. **Implement.** Follow `~/.agents/assets/code-clarity.md`. If the code moves away from the brief, fix the brief.
-5. **Verify.** Run the repo's lint commands from recon, then the project's tests. Run the phase's local test plan per djt-work **Two test plans**. Add the steps that need a person to the hand checks list for the end of the plan.
+5. **Verify.** Run the repo's lint commands from recon, then the project's tests. Run the phase's local test plan per djt-work **Two test plans**: the agent runs every row it can. Add its hand checks to the hand checks list for the end of the plan. Do not stop for them.
 6. **Report.** Give the real lint and test results. Give the brief path and a teaser of 2 to 4 lines. Never paste the brief into chat.
 7. If a blocker from djt-work step 7 occurred, **STOP** and report it. Otherwise **commit**, using the phase description for the message.
 8. Next phase. After the last one, run djt-work step 7.5.

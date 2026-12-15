@@ -321,11 +321,11 @@
         <div class="spec-body">
           <div class="spec-block">
             <h3>What it does</h3>
-            <p>Writes a tight local test plan for one change. You run it before review. It also writes mitmweb scripts that inject faults for cases that are hard to reach. It is never posted. The ticket's QA plan is <code>/djt-qa-plan</code>.</p>
+            <p>Writes a tight local test plan for one change, then runs it before review. The agent runs every row it can. You do only the hand checks: UI click-throughs and visual judgment. It also writes mitmweb scripts that inject faults for cases that are hard to reach. It is never posted. The ticket's QA plan is <code>/djt-qa-plan</code>.</p>
           </div>
           <div class="spec-block">
             <h3>Use it when</h3>
-            <p>You must test a change by hand before review. <code>/djt-work</code> calls it for each phase.</p>
+            <p>You must test a change before review. <code>/djt-work</code> calls it for each phase.</p>
           </div>
           <div class="spec-block">
             <h3>How it runs</h3>
@@ -335,8 +335,9 @@
               <li>Find the points that need fault injection.</li>
               <li>Ask for the environments and hosts. It never guesses an endpoint.</li>
               <li>Generate one mitmweb script per injected case.</li>
-              <li>Publish the interactive plan, then stop.</li>
-              <li>Track your pass, fail, and skip results in the page.</li>
+              <li>Publish the interactive plan, with each row marked agent or hand check.</li>
+              <li>Run every agent row and record pass, fail, or skip in the page.</li>
+              <li>Hand you the hand checks, with setup already done.</li>
             </ol>
           </div>
           <div class="spec-block">

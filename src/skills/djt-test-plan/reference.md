@@ -82,24 +82,26 @@ Scripts always ship as **heredoc blocks inside the plan** — never as files in 
 
 ### Step 6 — Write the plan
 
-Write every row as what the author sees and does. Keep rows free of root cause and stack traces; local run commands, branch, and accounts go in Setup. Environment-specific values (local vs deployed) go in Setup and Notes (Principle 3). Follow the **Local plan artifact** spec below. Publish it, give the user the link, then **stop**.
+Write every row as what the author sees and does. Keep rows free of root cause and stack traces; local run commands, branch, and accounts go in Setup. Environment-specific values (local vs deployed) go in Setup and Notes (Principle 3). Mark each row **agent** (the agent can run it: CLI, AWS, MCP, curl, local app, scripts, test data setup) or **hand check** (it needs a person: a UI click-through, or a visual judgment such as exact pixels). Follow the **Local plan artifact** spec below. Publish it, then go to Step 7.
 
-### Step 7 — Wait for the author's result
+### Step 7 — Run the plan
 
-The user runs the plan and reports back. Handle each outcome:
+The agent runs the plan. The author takes over only where a person must.
 
-- **Failures found** — the change needs fixing. Fix, then update the same artifact (the case list may change).
-- **All pass** — update the artifact's results and give the Step 8 summary.
-- **Rows skipped** (no account, no device, no flag) — keep them in the plan and mark them skipped.
-
-If the user pasted the artifact's **Copy results** output, use it. Otherwise ask for a one-line outcome per row.
+1. Do all setup first: branch, local app, test data, flags, proxy. Hand checks start with setup already done.
+2. Run every **agent** row in order. Record Pass / Fail and a short note in the artifact. Re-publish it.
+3. Handle each outcome:
+   - **Agent row fails, fix is clear and inside the change** — fix, re-run, update the same artifact (the case list may change).
+   - **Agent row fails, no clear fix** — stop and report it.
+   - **Row cannot run** (no account, no device, no flag) — keep it in the plan and mark it skipped.
+4. If **hand check** rows remain, give the author the list with the artifact link, and stop. Under `/djt-work`, add them to the phase's hand checks list instead, and do not stop. Use the artifact's **Copy results** output when the author pastes it. Otherwise ask for a one-line outcome per row.
 
 ### Step 8 — Present a summary
 
 In the terminal, short:
 
 - **After the artifact:** the change under test, count of cases, which carry scripts, environments covered, and the artifact link. Restate any gaps or values you had to ask for.
-- **After the results:** pass / fail / skip counts, and which rows are skipped.
+- **After the run:** pass / fail / skip counts, which rows are skipped, and the hand checks left for the author.
 
 ---
 
@@ -115,8 +117,9 @@ The page contains, in this order:
 2. **Links** — everything the author will open: ticket, PR, app URL per environment, the mitmweb UI (`http://127.0.0.1:19191`) when a proxy is in play, log or dashboard links, design links. Only links you can see or the user supplied (Principle 5). No broken or guessed links.
 3. **Setup** — a short checklist, one line per item, each with a copy button on anything runnable or pasteable: branch checkout, local run command, test account email, student/org ID, flag name. Not repeated per case. When injection is in play, add the proxy-start step and point at the Scripts section.
 4. **Cases** — one table, sequenced per Principle 2. Row order *is* run order. Each row has:
+   - an **agent** or **hand check** tag,
    - the `Do` and `Expect` text,
-   - a **Pass / Fail / Skip** control and an optional note field.
+   - a **Pass / Fail / Skip** control and an optional note field. The agent fills these for agent rows.
    - Any value a row tells the tester to type or paste gets its own copy button.
 5. **Notes** — the short bullet list (see **Test plan table rules**).
 6. **Scripts** — every script, per the block granularity rule below. Each block has a copy button. Each script ships with its `mkdir -p ~/tc-scripts/<key>/` + heredoc install block.

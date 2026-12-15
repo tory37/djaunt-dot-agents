@@ -43,7 +43,7 @@ tools/             — One file per outside dependency. sync.sh reads these to i
 |---|---|
 | [`djt-work`](src/skills/djt-work/) | Workflow for a feature, bug, or refactor. Phases, tests, user gate, commit. |
 | [`djt-work-deep`](src/skills/djt-work-deep/) | The `djt-work` flow with a teaching layer. |
-| [`djt-test-plan`](src/skills/djt-test-plan/) | Local, change-scoped manual test plan for the author before review. Interactive artifact with result tracking. Generates mitmweb fault-injection scripts. |
+| [`djt-test-plan`](src/skills/djt-test-plan/) | Local, change-scoped test plan, run before review. The agent runs every row it can; the author does only the hand checks. Interactive artifact with result tracking. Generates mitmweb fault-injection scripts. |
 | [`djt-qa-plan`](src/skills/djt-qa-plan/) | The ticket's QA plan (Doer Test Plan field) for a tester who did not build the change: what changed, where it lives, how to trigger it, setup as properties. Written at PR time. Posts only on an explicit yes. |
 | [`djt-frontend-design`](src/skills/djt-frontend-design/) | UI design and build. Declares design reasoning before code. Bans the default AI look. |
 | [`djt-code-review`](src/skills/djt-code-review/) | Code review of a diff, branch, range, or PR. Finder agent, then a fresh verifier agent. SHIP / SHIP WITH NITS / CHANGES REQUESTED / BLOCK. Never posts. |
