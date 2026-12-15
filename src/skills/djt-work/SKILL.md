@@ -115,7 +115,7 @@ Wait for explicit approval of the phases.
 2. Implement the phase.
 3. Run the lint commands from step 1, then the project's tests. Run the phase's local test plan per **Two test plans**. Report the real results in one or two lines. Add its hand checks to the hand checks list for the end of the plan. Do not stop for them.
 4. Stop only if a **blocker** occurs (below). Otherwise commit, using the phase description for the message, and go to the next phase.
-5. After the last phase, report every phase's results and the hand checks list. **STOP.** Wait for the user's go before the PR.
+5. After the last phase, run `/djt-code-review` on the branch. Fix the kept findings the change introduced, rerun lint and tests, commit, and run the review once more. Report every phase's results, the final verdict, and the hand checks list. A verdict still at CHANGES REQUESTED or BLOCK is a blocker. **STOP.** Wait for the user's go before the PR.
 
 Blockers:
 - Lint or tests fail and the fix is not clear and inside the phase.
@@ -124,6 +124,8 @@ Blockers:
 - The real behavior contradicts the plan or the diagnosis.
 
 ### 8. PR
+
+Never open a PR without a `/djt-code-review` verdict on the branch's final commit. If commits landed after the step 7 rerun, run it again first.
 
 Open a PR per git conventions in AGENTS.md. Link the issue. Request review.
 
