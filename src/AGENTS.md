@@ -40,7 +40,7 @@ Write plans, tests, and code to disk at once. Don't print file contents already 
 1. Break work into discrete, testable phases.
 2. After a phase: confirm the project's env (check `.nvmrc`, `.tool-versions`, `engines`, lockfiles, CI config). Run the project's own tests through a subagent. Report actual results.
 3. After plan approval, commit each green phase and continue. Stop only for a blocker: failing checks with no clear in-phase fix, work outside the plan, a user-only choice, or a destructive action.
-4. One focused commit per phase. Before the PR, run `/djt-code-review` on the branch, fix confirmed findings, and rerun the tests. Then stop for the user's go.
+4. One focused commit per phase. Before the PR, run `/djt-code-review` on the branch, fix the kept findings the change introduced, and rerun the tests. Pre-existing findings follow Interjectory Requests. Then stop for the user's go.
 5. If tests can't run, say so and why. Never claim they passed.
 
 ## Interjectory Requests
