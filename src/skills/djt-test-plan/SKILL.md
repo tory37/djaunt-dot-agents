@@ -25,7 +25,7 @@ Work on whatever input is given. State what you could not determine. Never guess
 
 ## Output
 
-An interactive artifact: links, copy buttons, local run commands, Pass / Fail / Skip tracking, and **Copy results**. Source file: `.agents/output/<type>/<slug>/local-test-plan.html`. Your own test accounts, student IDs, and org IDs are fine here.
+An interactive artifact: links, copy buttons, local run commands, Pass / Fail tracking, and **Copy results**. Source file: `.agents/output/<type>/<slug>/local-test-plan.html`. Your own test accounts, student IDs, and org IDs are fine here.
 
 ## Gates
 

@@ -93,7 +93,9 @@ The agent runs the plan. The author takes over only where a person must.
 3. Handle each outcome:
    - **Agent row fails, fix is clear and inside the change** — fix, re-run, update the same artifact (the case list may change).
    - **Agent row fails, no clear fix** — stop and report it.
-   - **Row cannot run** (no account, no device, no flag) — keep it in the plan and mark it skipped.
+   - **Row is blocked on setup** (account, flag, test data) — set it up and run it.
+   - **Agent cannot set it up, or it needs a person or a device** — make it a hand check and name what is missing. Never skip a row: every row in the plan proves the change works.
+   - **Setup needs access the agent must not use** (prod writes, another team's config) — stop and report it.
 4. If **hand check** rows remain, give the author the list with the artifact link, and stop. Under `/djt-work`, add them to the phase's hand checks list instead, and do not stop. Use the artifact's **Copy results** output when the author pastes it. Otherwise ask for a one-line outcome per row.
 
 ### Step 8 — Present a summary
@@ -101,7 +103,7 @@ The agent runs the plan. The author takes over only where a person must.
 In the terminal, short:
 
 - **After the artifact:** the change under test, count of cases, which carry scripts, environments covered, and the artifact link. Restate any gaps or values you had to ask for.
-- **After the run:** pass / fail / skip counts, which rows are skipped, and the hand checks left for the author.
+- **After the run:** pass / fail counts and the hand checks left for the author, each with what it needs.
 
 ---
 
@@ -119,11 +121,11 @@ The page contains, in this order:
 4. **Cases** — one table, sequenced per Principle 2. Row order *is* run order. Each row has:
    - an **agent** or **hand check** tag,
    - the `Do` and `Expect` text,
-   - a **Pass / Fail / Skip** control and an optional note field. The agent fills these for agent rows.
+   - a **Pass / Fail** control and an optional note field. The agent fills these for agent rows.
    - Any value a row tells the tester to type or paste gets its own copy button.
 5. **Notes** — the short bullet list (see **Test plan table rules**).
 6. **Scripts** — every script, per the block granularity rule below. Each block has a copy button. Each script ships with its `mkdir -p ~/tc-scripts/<key>/` + heredoc install block.
-7. **Copy results** — a button that copies the pass/fail/skip state and notes as markdown, for pasting back to the agent.
+7. **Copy results** — a button that copies the pass/fail state and notes as markdown, for pasting back to the agent.
 
 Copy-button rules:
 
@@ -160,7 +162,7 @@ Applies to the case table. `/djt-qa-plan` uses the same rules. **A table, not pr
   - a target that is hard to hit or measure (exact pixel bands, timing windows),
   - **known-expected behavior that looks like a bug** — say "expected, tracked on `<TICKET>`, not a regression", so it does not get filed against this change,
   - collateral a tester will trip over (a dev tool that is unreachable in this state),
-  - which rows need an account, flag, or physical device that may not exist, and that they are skippable.
+  - which rows need an account, flag, or physical device the agent cannot set up. Those rows are hand checks.
 
   This list replaces a separate Gaps section for anything a note can carry.
 - **Gaps / confidence** — only for a case you could not write at all, or a value nobody could supply. Anything a Notes bullet can carry belongs there instead. Omit the section entirely otherwise, which is the common case.
@@ -188,7 +190,7 @@ A frontend fix to a modal's close button plus two new dismiss gestures — five 
 > - The off-book band is narrow — roughly 41px left, 68px right at 1366 wide. Aim at the screen edge.
 > - Nonverbal question 2+ still auto-opens the passage with the arrow and replays the intro audio. Expected, tracked on PROJ-2529 — not a regression.
 > - The debug menu cannot be opened while the story is up.
-> - Case 1 needs an feature-flag account; skip it if none exists on staging. Case 6 needs a physical iPad.
+> - Case 1 needs an feature-flag account; create one on staging if none exists. Case 6 needs a physical iPad (hand check).
 
 Note what it does *not* contain: no restatement of the bug, no root-cause summary, no list of what the unit tests already cover, no per-case importance label, no rationale paragraphs, and no Gaps section — the two genuine gaps are the last Notes bullet. In the artifact, this same table also carries links, copy buttons, and result controls.
 
