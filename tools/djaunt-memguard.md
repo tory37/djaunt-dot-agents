@@ -20,7 +20,7 @@ Early warning and safe relief for memory exhaustion on macOS and Linux. It warns
 
 ## What sync does
 
-1. Clones `tory37/djaunt-memguard` to `~/src/djaunt-memguard`. Fast-forwards it if it exists.
+1. Clones `tory37/djaunt-memguard` to `$DJAUNT_SRC_DIR/djaunt-memguard`. Fast-forwards it if it exists.
 2. On macOS, runs `mac/bin/djt-memguard install` when the repo's HEAD changed or the launch agent `com.djaunt.memguard` is not loaded. Needs `swiftc` (Xcode command line tools).
 3. On Linux, runs `linux/bin/djt-memguard install` when the repo's HEAD changed or the user service `djaunt-memguard.service` is not active. Needs `python3`. It also links `~/.local/bin/djt-memguard`.
 

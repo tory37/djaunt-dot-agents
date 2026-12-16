@@ -14,7 +14,7 @@ Single source of truth for the Djaunt identity: logos, fonts, tokens, and editor
 
 ## What sync does
 
-1. Clones `tory37/djaunt-branding` to `~/src/djaunt-branding`. Fast-forwards it if it exists.
+1. Clones `tory37/djaunt-branding` to `$DJAUNT_SRC_DIR/djaunt-branding`. Fast-forwards it if it exists.
 2. When the repo's HEAD changed, runs two installers in the repo:
    - `vscode-theme/tools/sync-local.sh` links the VS Code themes. Reload editor windows to pick them up.
    - `terminal-theme/tools/sync-local.sh` imports the iTerm themes. Pick one in iTerm2, Profiles, Colors, Color Presets.

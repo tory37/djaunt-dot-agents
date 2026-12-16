@@ -11,7 +11,7 @@ Vercel's agent rule packs for React and web UI. The agent reads them as vendor o
 
 ## What sync does
 
-1. Clones `vercel-labs/agent-skills` to `~/src/agent-skills`. Fast-forwards it if it exists.
+1. Clones `vercel-labs/agent-skills` to `$DJAUNT_SRC_DIR/agent-skills`. Fast-forwards it if it exists.
 2. Nothing else. No install step.
 
 ## What the agent reads

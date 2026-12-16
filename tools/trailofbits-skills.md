@@ -17,10 +17,8 @@ CC-BY-SA. Read the files from the clone. Never copy or paraphrase their text int
 
 ## What sync does
 
-1. Clones `trailofbits/skills` to `~/src/trailofbits-skills`. The repo name `skills` is too generic for `~/src`. Fast-forwards it if it exists.
+1. Clones `trailofbits/skills` to `$DJAUNT_SRC_DIR/trailofbits-skills`. The repo name `skills` is too generic for `$DJAUNT_SRC_DIR`. Fast-forwards it if it exists.
 2. Nothing else. No install step.
-
-The clone name is generic. Set `DJAUNT_SRC_DIR` to move all companion clones.
 
 ## What the agent reads
 

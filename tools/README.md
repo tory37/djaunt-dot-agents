@@ -23,7 +23,7 @@ Each file starts with a `---` frontmatter block of `key: value` lines. Sync read
 
 Sync installs prerequisites it needs (`gh`, `bun`, `jq`) before anything else. One step cannot be automated: `gh auth login` is interactive, so sync warns until you run it once.
 
-Sync clones the repo to `$DJAUNT_SRC_DIR/<repo name>` (default `~/src`). It uses `gh` when installed, else plain `git clone` over https, which works for public repos. It fast-forwards the clone if it exists, and uses it as is if it has local changes. It never aborts the whole sync: a failing tool logs a warning and sync moves on.
+Sync clones the repo to `$DJAUNT_SRC_DIR/<repo name>`. `DJAUNT_SRC_DIR` is required: sync stops before it deploys anything when it is unset. It uses `gh` when installed, else plain `git clone` over https, which works for public repos. It fast-forwards the clone if it exists, and uses it as is if it has local changes. It never aborts the whole sync: a failing tool logs a warning and sync moves on.
 
 | Key | Required | Meaning |
 |---|---|---|
@@ -31,8 +31,7 @@ Sync clones the repo to `$DJAUNT_SRC_DIR/<repo name>` (default `~/src`). It uses
 | `repo` | yes | GitHub `owner/name`. |
 | `platforms` | yes | Space-separated platform names: `darwin`, `linux`, `windows`. Sync maps Git Bash, MSYS, and Cygwin to `windows`. It skips the tool on any other platform. |
 | `kind` | yes | `command` runs `install` lines. `vsix` installs the latest release as an editor extension. `clone` only clones and fast-forwards, for repos the agent reads, such as rule packs. |
-| `dir-env` | no | Env var that overrides the clone directory. |
-| `clone-name` | no | Directory name under `$DJAUNT_SRC_DIR`, when the repo name is too generic. `dir-env` still wins. |
+| `clone-name` | no | Directory name under `$DJAUNT_SRC_DIR`, when the repo name is too generic. |
 | `requires` | no | A command the tool needs. Sync installs it when missing, using the recipe in `tools/prerequisites.txt` (winget on Windows, brew on macOS, apt, dnf, or pacman on Linux). To support a new command, add its recipe there. |
 | `requires-hint` | no | Shown when `requires` is missing and sync could not install it. |
 | `check` | no | A shell command, run in the repo. Exit 0 means the tool is still installed. Without it, the stamp alone decides. |

@@ -22,7 +22,7 @@ For each choice, find a tier 1 or tier 2 source. If none exists:
 - One line per choice: the choice, then the source.
 - Give the URL and the section: a heading anchor, a rule ID, or a quoted sentence of 25 words or fewer.
 - MDN returns site-relative paths. Prefix `https://developer.mozilla.org`.
-- A rule pack cite is the file path: `$DJAUNT_SRC_DIR/agent-skills/skills/react-best-practices/rules/rerender-memo.md`. `$DJAUNT_SRC_DIR` defaults to `~/src`.
+- A rule pack cite is the file path: `$DJAUNT_SRC_DIR/agent-skills/skills/react-best-practices/rules/rerender-memo.md`.
 - Never cite from memory. Open the page and confirm it says what you claim.
 
 Example:

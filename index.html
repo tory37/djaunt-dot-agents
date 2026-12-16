@@ -206,7 +206,7 @@
                                     │
                                     └──(assembled)──▶ <span class="accent">~/.gemini/GEMINI.md</span>
                                                       <span class="muted">(AGENTS.md + every skill and agent inlined)</span>
-  tools/*.md     ──(clone)───▶ <span class="accent">~/src/&lt;repo&gt;/</span>
+  tools/*.md     ──(clone)───▶ <span class="accent">$DJAUNT_SRC_DIR/&lt;repo&gt;/</span>
                                <span class="muted">(companion repos and rule packs)</span></div>
     <div class="cards">
       <div class="card">
@@ -530,7 +530,7 @@
 
     <div class="deps">
       <h3>Dependencies</h3>
-      <p><code>sync.sh</code> reads each file in <a href="https://github.com/tory37/djaunt-dot-agents/tree/main/tools">tools/</a>. It clones each repo into <code>~/src</code> and fast-forwards it. A <code>command</code> tool runs its install step. A <code>vsix</code> tool installs as a VS Code extension. A <code>clone</code> tool is only cloned, for agents to read.</p>
+      <p><code>sync.sh</code> reads each file in <a href="https://github.com/tory37/djaunt-dot-agents/tree/main/tools">tools/</a>. It clones each repo into <code>$DJAUNT_SRC_DIR</code>, which must be set, and fast-forwards it. A <code>command</code> tool runs its install step. A <code>vsix</code> tool installs as a VS Code extension. A <code>clone</code> tool is only cloned, for agents to read.</p>
       <div class="dj-table-scroll">
         <table class="dj-table">
           <thead>
@@ -702,9 +702,18 @@
       <div class="step">
         <span class="num">1</span>
         <div class="body">
-          <h3>Clone the repo</h3>
-          <pre>git clone https://github.com/tory37/djaunt-dot-agents.git ~/src/djaunt-dot-agents
-cd ~/src/djaunt-dot-agents</pre>
+          <h3>Set DJAUNT_SRC_DIR, then clone into it</h3>
+          <p><code>DJAUNT_SRC_DIR</code> is the folder that holds all personal repos. Sync requires it. Open a new terminal after setting it. On Windows, set it in PowerShell, restart open apps, and run the clone in Git Bash.</p>
+          <pre># macOS (zsh)
+echo 'export DJAUNT_SRC_DIR="$HOME/src"' &gt;&gt; ~/.zshrc
+# Linux (bash)
+echo 'export DJAUNT_SRC_DIR="$HOME/src"' &gt;&gt; ~/.bashrc
+# Windows (PowerShell)
+[Environment]::SetEnvironmentVariable('DJAUNT_SRC_DIR', 'C:/src', 'User')
+
+# Clone (bash or Git Bash)
+git clone https://github.com/tory37/djaunt-dot-agents.git "$DJAUNT_SRC_DIR/djaunt-dot-agents"
+cd "$DJAUNT_SRC_DIR/djaunt-dot-agents"</pre>
         </div>
       </div>
       <div class="step">

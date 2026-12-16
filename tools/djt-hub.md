@@ -1,7 +1,6 @@
 ---
 name: djt-hub
 repo: tory37/djaunt-agent-hubs
-dir-env: DJT_HUB_REPO
 platforms: darwin linux windows
 kind: command
 requires: bun
@@ -19,7 +18,7 @@ Live browser pages for multi-step processes the user must watch or approve: rele
 
 ## What sync does
 
-1. Clones `tory37/djaunt-agent-hubs` to `~/src/djaunt-agent-hubs`. Set `DJT_HUB_REPO` to use another path. Fast-forwards it if it exists.
+1. Clones `tory37/djaunt-agent-hubs` to `$DJAUNT_SRC_DIR/djaunt-agent-hubs`. Fast-forwards it if it exists.
 2. Runs `bash install.sh` in the repo when its HEAD changed or `~/.local/bin/djt-hub` is missing. Needs `bun`.
 3. Writes the agent guide to `~/.agents/assets/djt-hub.md`. It uses `djt-hub docs`, or copies `docs/agent-guide.md` if the binary is missing. `AGENTS.md` tells agents to read that file before using hubs.
 

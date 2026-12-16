@@ -110,6 +110,7 @@ Before any branch, commit, PR, or GitHub comment, read `~/.agents/assets/git-con
 - Never modify production databases/infra without explicit user confirmation.
 - Never commit `.env` files, credentials, or secrets.
 - **This setup repo is public. Company-specific content never goes in it.** No employer, coworker, or customer names, internal service, ticket, or env names, field IDs, or company skills, agents, and examples. Write examples with generic names. Company material lives in `~/.agents/extensions/` or the company's own repo. Before any commit here, check the diff and untracked files for it.
+- **All personal work lives in `$DJAUNT_SRC_DIR`.** Clone, create, and look for personal repos there as `$DJAUNT_SRC_DIR/<repo>`. Never assume `~/src`. If the variable is unset, stop and ask Tory to set it.
 - When uncertain about scope, ask.
 
 ## Budgets
