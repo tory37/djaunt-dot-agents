@@ -28,6 +28,19 @@ warn() { printf '\033[1;33m  !\033[0m %s\n' "$*"; }
 $IS_WINDOWS && log "Windows detected — using junctions for dirs, copies for files"
 
 # ──────────────────────────────────────────────
+# DJAUNT_SRC_DIR — the folder that holds all personal repos. Required.
+# ──────────────────────────────────────────────
+if [ -z "${DJAUNT_SRC_DIR:-}" ]; then
+    warn "DJAUNT_SRC_DIR is not set. It names the folder that holds all personal repos. Set it, open a new shell, and rerun:"
+    warn "  Windows:     [Environment]::SetEnvironmentVariable('DJAUNT_SRC_DIR', 'C:/src', 'User')"
+    warn "  macOS/Linux: echo 'export DJAUNT_SRC_DIR=\"\$HOME/src\"' >> ~/.profile"
+    exit 1
+fi
+$IS_WINDOWS && DJAUNT_SRC_DIR="$(cygpath -u "$DJAUNT_SRC_DIR")"
+mkdir -p "$DJAUNT_SRC_DIR"
+log "Personal repos: $DJAUNT_SRC_DIR"
+
+# ──────────────────────────────────────────────
 # Prerequisites
 #   ensure_prerequisite installs a missing command with the platform's package
 #   manager. The recipes live in tools/prerequisites.txt.
@@ -406,7 +419,6 @@ fi
 #    under $DJAUNT_SRC_DIR, fast-forwarded to origin, and installed only
 #    when something changed. Never aborts sync.
 # ──────────────────────────────────────────────
-DJAUNT_SRC_DIR="${DJAUNT_SRC_DIR:-$HOME/src}"
 DJAUNT_STAMP_DIR="$HOME/.local/share/djaunt-dot-agents"
 
 # tool_fields <file> <key> [max] — print each value of <key> in the frontmatter block
@@ -563,12 +575,11 @@ sync_agent_doc() {
 
 # sync_tool <file> — read one tools/*.md file and install what it describes
 sync_tool() {
-    local file="$1" name repo platforms kind dir_env clone_name dir="" platform requirement
+    local file="$1" name repo platforms kind clone_name dir="" platform requirement
     name="$(tool_field "$file" name)"
     repo="$(tool_field "$file" repo)"
     platforms="$(tool_field "$file" platforms)"
     kind="$(tool_field "$file" kind)"
-    dir_env="$(tool_field "$file" dir-env)"
     clone_name="$(tool_field "$file" clone-name)"
     if [ -z "$name" ] || [ -z "$repo" ] || [ -z "$platforms" ] || [ -z "$kind" ]; then
         warn "$(basename "$file") is missing name, repo, platforms, or kind — skipping"
@@ -589,8 +600,7 @@ sync_tool() {
         [ "$requirement" != "gh" ] || gh_is_signed_in || warn "gh is not signed in. Run: gh auth login"
     fi
 
-    [ -z "$dir_env" ] || dir="${!dir_env:-}"
-    [ -n "$dir" ] || [ -z "$clone_name" ] || dir="$DJAUNT_SRC_DIR/$clone_name"
+    [ -z "$clone_name" ] || dir="$DJAUNT_SRC_DIR/$clone_name"
     ensure_djaunt_repo "$repo" "$dir" || return 0
     case "$kind" in
         command) sync_command_tool "$file" "$name" ;;

@@ -11,7 +11,7 @@ Tory's private job-search repo. It holds the resume source, the resume build, an
 
 ## What sync does
 
-1. Clones `tory37/djaunt-work` to `~/src/djaunt-work`. Fast-forwards it if it exists. The repo is private, so it needs `gh auth login`.
+1. Clones `tory37/djaunt-work` to `$DJAUNT_SRC_DIR/djaunt-work`. Fast-forwards it if it exists. The repo is private, so it needs `gh auth login`.
 2. Nothing else. No install step.
 
 ## What the agent reads

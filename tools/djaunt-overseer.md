@@ -15,7 +15,7 @@ Vertical tabs for Claude CLI sessions in VS Code. Sessions stay real terminals. 
 
 ## What sync does
 
-1. Clones `tory37/djaunt-overseer` to `~/src/djaunt-overseer`. Fast-forwards it if it exists.
+1. Clones `tory37/djaunt-overseer` to `$DJAUNT_SRC_DIR/djaunt-overseer`. Fast-forwards it if it exists.
 2. Reads the latest GitHub release tag.
 3. Finds the VS Code CLI (`code` on PATH, or the default install folder on macOS or Windows). Compares the installed version of `djaunt.djaunt-overseer` to that tag. It downloads the `.vsix` and installs it only when they differ.
 

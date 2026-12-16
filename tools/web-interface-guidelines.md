@@ -11,7 +11,7 @@ Vercel's web interface rules: accessibility, forms, focus, motion, layout, and c
 
 ## What sync does
 
-1. Clones `vercel-labs/web-interface-guidelines` to `~/src/web-interface-guidelines`. Fast-forwards it if it exists.
+1. Clones `vercel-labs/web-interface-guidelines` to `$DJAUNT_SRC_DIR/web-interface-guidelines`. Fast-forwards it if it exists.
 2. Nothing else. No install step.
 
 ## What the agent reads

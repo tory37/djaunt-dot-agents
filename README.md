@@ -99,7 +99,7 @@ djaunt-dot-agents/
                                     └──(assembled)──▶  ~/.gemini/GEMINI.md
                                                        (AGENTS.md + all skills and agents inlined)
   src/assets/    ──(copy)──▶  ~/.agents/assets/
-  tools/*.md     ──(clone/install)──▶  companion repos under $DJAUNT_SRC_DIR (default ~/src)
+  tools/*.md     ──(clone/install)──▶  companion repos under $DJAUNT_SRC_DIR
 ```
 
 **Claude Code** gets skills natively — `~/.claude/skills/` is a symlink chain back to the repo, so edits are live immediately.
@@ -138,17 +138,29 @@ Example: `~/.agents/extensions/work.md` might contain your company's coding stan
 
 ## Getting started on a new machine
 
-```bash
-# 1. Clone the repo
-git clone https://github.com/toryhebert/djaunt-dot-agents.git ~/src/djaunt-dot-agents
-cd ~/src/djaunt-dot-agents
+`DJAUNT_SRC_DIR` names the folder that holds all personal repos: this one, its companions, and any other personal work. It is required. Sync stops before it deploys anything when it is unset. Pick any folder on any drive.
 
-# 2. (Optional) Add machine-specific extensions before syncing
+```bash
+# 1. Set DJAUNT_SRC_DIR, then open a new shell
+echo 'export DJAUNT_SRC_DIR="$HOME/src"' >> ~/.profile                 # macOS/Linux
+# Windows (PowerShell): [Environment]::SetEnvironmentVariable('DJAUNT_SRC_DIR', 'C:/src', 'User')
+
+# 2. Clone the repo into it
+git clone https://github.com/toryhebert/djaunt-dot-agents.git "$DJAUNT_SRC_DIR/djaunt-dot-agents"
+cd "$DJAUNT_SRC_DIR/djaunt-dot-agents"
+
+# 3. (Optional) Add machine-specific extensions before syncing
 mkdir -p ~/.agents/extensions
 # e.g.: cp ~/my-work-context.md ~/.agents/extensions/work.md
 
-# 3. Run the sync script
+# 4. Run the sync script
 bash scripts/sync.sh
+```
+
+For scheduled syncs, cron does not load your shell profile. Set the variable in the crontab line:
+
+```
+0 * * * * DJAUNT_SRC_DIR=$HOME/src bash $HOME/src/djaunt-dot-agents/scripts/cron-sync.sh
 ```
 
 The script creates `~/.agents/`, wires up Claude Code and Gemini CLI, injects extensions, and installs the tools in `tools/`. It skips Claude Code or Gemini CLI when its config folder (`~/.claude`, `~/.gemini`) is missing.
@@ -156,7 +168,7 @@ The script creates `~/.agents/`, wires up Claude Code and Gemini CLI, injects ex
 ## Keeping it up to date
 
 ```bash
-cd ~/src/djaunt-dot-agents
+cd "$DJAUNT_SRC_DIR/djaunt-dot-agents"
 git pull
 bash scripts/sync.sh
 ```
