@@ -2,7 +2,7 @@
 # cron-sync.sh — Automated sync for use in crontab.
 # Pulls latest changes and runs the sync script.
 # Cron does not load the shell profile, so the crontab line must set DJAUNT_SRC_DIR:
-#   0 * * * * DJAUNT_SRC_DIR=$HOME/src bash $HOME/src/djaunt-dot-agents/scripts/cron-sync.sh
+#   0 * * * * DJAUNT_SRC_DIR=/path/to/src bash /path/to/src/djaunt-dot-agents/scripts/cron-sync.sh
 
 set -euo pipefail
 

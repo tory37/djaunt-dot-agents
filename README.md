@@ -141,12 +141,14 @@ Example: `~/.agents/extensions/work.md` might contain your company's coding stan
 `DJAUNT_SRC_DIR` names the folder that holds all personal repos: this one, its companions, and any other personal work. It is required. Sync stops before it deploys anything when it is unset. Pick any folder on any drive.
 
 ```bash
-# 1. Set DJAUNT_SRC_DIR, then open a new shell
-echo 'export DJAUNT_SRC_DIR="$HOME/src"' >> ~/.profile                 # macOS/Linux
-# Windows (PowerShell): [Environment]::SetEnvironmentVariable('DJAUNT_SRC_DIR', 'C:/src', 'User')
+# 1. Set DJAUNT_SRC_DIR to any folder, then open a new terminal
+echo 'export DJAUNT_SRC_DIR="$HOME/src"' >> ~/.zshrc    # macOS (zsh)
+echo 'export DJAUNT_SRC_DIR="$HOME/src"' >> ~/.bashrc   # Linux (bash)
+# Windows: run this in PowerShell, restart open apps (terminal, VS Code), then run the rest in Git Bash:
+#   [Environment]::SetEnvironmentVariable('DJAUNT_SRC_DIR', 'C:/src', 'User')
 
 # 2. Clone the repo into it
-git clone https://github.com/toryhebert/djaunt-dot-agents.git "$DJAUNT_SRC_DIR/djaunt-dot-agents"
+git clone https://github.com/tory37/djaunt-dot-agents.git "$DJAUNT_SRC_DIR/djaunt-dot-agents"
 cd "$DJAUNT_SRC_DIR/djaunt-dot-agents"
 
 # 3. (Optional) Add machine-specific extensions before syncing
@@ -160,7 +162,7 @@ bash scripts/sync.sh
 For scheduled syncs, cron does not load your shell profile. Set the variable in the crontab line:
 
 ```
-0 * * * * DJAUNT_SRC_DIR=$HOME/src bash $HOME/src/djaunt-dot-agents/scripts/cron-sync.sh
+0 * * * * DJAUNT_SRC_DIR=/path/to/src bash /path/to/src/djaunt-dot-agents/scripts/cron-sync.sh
 ```
 
 The script creates `~/.agents/`, wires up Claude Code and Gemini CLI, injects extensions, and installs the tools in `tools/`. It skips Claude Code or Gemini CLI when its config folder (`~/.claude`, `~/.gemini`) is missing.

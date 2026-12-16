@@ -31,9 +31,10 @@ $IS_WINDOWS && log "Windows detected — using junctions for dirs, copies for fi
 # DJAUNT_SRC_DIR — the folder that holds all personal repos. Required.
 # ──────────────────────────────────────────────
 if [ -z "${DJAUNT_SRC_DIR:-}" ]; then
-    warn "DJAUNT_SRC_DIR is not set. It names the folder that holds all personal repos. Set it, open a new shell, and rerun:"
-    warn "  Windows:     [Environment]::SetEnvironmentVariable('DJAUNT_SRC_DIR', 'C:/src', 'User')"
-    warn "  macOS/Linux: echo 'export DJAUNT_SRC_DIR=\"\$HOME/src\"' >> ~/.profile"
+    warn "DJAUNT_SRC_DIR is not set. It names the folder that holds all personal repos. Set it, open a new terminal, and rerun:"
+    warn "  Windows (PowerShell, then restart open apps): [Environment]::SetEnvironmentVariable('DJAUNT_SRC_DIR', 'C:/src', 'User')"
+    warn "  macOS (zsh):  echo 'export DJAUNT_SRC_DIR=\"\$HOME/src\"' >> ~/.zshrc"
+    warn "  Linux (bash): echo 'export DJAUNT_SRC_DIR=\"\$HOME/src\"' >> ~/.bashrc"
     exit 1
 fi
 $IS_WINDOWS && DJAUNT_SRC_DIR="$(cygpath -u "$DJAUNT_SRC_DIR")"
