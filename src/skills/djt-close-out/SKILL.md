@@ -42,8 +42,8 @@ Read what a session did and decide whether the career ledger should change. Most
    Ask for a yes. Tory may edit lines or levels first.
 7. **Write** on yes. Apply the edits and append to `## Ingested sessions`: `- <today> | <session-id> | <project> | changed` or `| no change`. `<project>` is the last folder of the session's working directory, as `list` shows it. A no-change run is logged too, so `list` skips it.
 8. **Lint.** Run `lint-ledger.sh`. On failure, fix and re-show the diff.
-9. **Commit** in `djaunt-work-main`: `Update career ledger from <session date> <project> session` (or `Log <date> session as no change`). Never push unless told.
-10. **Report** in 2 lines: commit hash, and what changed or "no change".
+9. **Commit** in `djaunt-work-main`: `Update career ledger from <session date> <project> session` (or `Log <date> session as no change`). Then push `main` without asking: Tory has approved every ledger push. Never force-push. Check `git log origin/main..HEAD` first; if it holds anything but ledger commits, stop and ask.
+10. **Report** in 2 lines: commit hash and whether it pushed, and what changed or "no change".
 
 ## Rules
 
