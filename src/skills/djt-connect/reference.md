@@ -65,11 +65,17 @@ Layout:
 
 ```
 ~/.agents/inbox/<thread>/
-  log.md            # requester's audit trail and final summary
-  state             # last envelope state, one word
+  log.md            # requester's audit trail and final summary, both transports
+  state             # last envelope state, one word, both transports
   001-<from>.md     # one file per message, append-only, never edited
   002-<from>.md
   files/            # large outputs and artifacts
+```
+
+Every thread, native or file, logs one line per message to `log.md`:
+
+```
+- <hh:mm:ss> msg=<n> <from> -> <to> <state>: <progress line>
 ```
 
 Write a message: write to `NNN-<from>.md.tmp`, then `mv` it to `NNN-<from>.md`, so the watcher never reads a half-written file. Update `state`.
@@ -79,10 +85,12 @@ Wait for the next message as a visible background task (`Bash` with `run_in_back
 ```bash
 D=~/.agents/inbox/<thread>; NEXT=$D/<NNN>-<peer>.md; END=$(( $(date +%s) + 1800 ))
 until [ -f "$NEXT" ] || grep -qE 'DONE|DECLINED|stop' "$D/state" 2>/dev/null || [ "$(date +%s)" -ge "$END" ]; do sleep 30; done
-[ -f "$NEXT" ] && echo "reply: $NEXT" || echo "watch ended: $(cat "$D/state" 2>/dev/null || echo timeout)"
+if [ -f "$NEXT" ]; then echo "reply: $NEXT"
+elif [ "$(date +%s)" -ge "$END" ]; then echo "watch ended: timeout"
+else echo "watch ended: $(cat "$D/state")"; fi
 ```
 
-Waking a Gemini peer: Gemini cannot be woken by a file. Ask the user to tell it, in its own terminal: `read ~/.agents/inbox/<thread>/ and reply per the brief`. Or start a headless turn: `gemini -p "read ~/.agents/inbox/<thread>/ and reply per the brief"`. Only do that on the user's go.
+Waking a Gemini peer: Gemini cannot be woken by a file. Ask the user to tell it, in its own terminal: `read ~/.agents/inbox/<thread>/ and reply per the brief`. Or start a headless turn from the thread dir: `GEMINI_CLI_TRUST_WORKSPACE=true gemini --approval-mode auto_edit -p "read this folder and reply per the brief"`. Without the trust variable, headless Gemini refuses an untrusted folder. Only do that on the user's go.
 
 ## Manual terminal wake (last resort, user-run)
 
@@ -98,7 +106,7 @@ tmux send-keys -t <pane> Enter                # separate key: Claude drops an En
 
 ## Status and stop
 
-- `status`: for each dir in `~/.agents/inbox/` changed in the last day, show the thread id, peer, `state`, last `msg`, and last `progress:` line.
+- `status`: for each dir in `~/.agents/inbox/` changed in the last day, show the thread id, `state`, and the last `msg=` line of `log.md`.
 - `stop`: send `state=DECLINED` with "closed by user", write `stop` to `state` (the file watcher exits), kill any watcher you armed, and summarize in `log.md`.
 
 ## Troubleshooting

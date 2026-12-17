@@ -59,7 +59,7 @@ Show the brief to the user in one short block, then send. Skip the preview only 
 ### 5. Loop
 
 On each reply:
-1. Append it to `log.md` with the time.
+1. Append one line per message, sent or received, to `log.md` and write the state to `state`. Line format is in `reference.md`.
 2. Read the envelope and the `progress:` line. Run the stop rules.
 3. If the thread continues, answer with your own envelope and `progress:` line. Do your own part of the work between messages.
 4. Every 10 messages, post a three-line status to your user: goal, progress so far, what is next. Then continue. This is a checkpoint, not a stop.
