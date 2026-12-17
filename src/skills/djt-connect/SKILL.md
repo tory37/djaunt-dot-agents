@@ -14,7 +14,8 @@ Open a thread with one peer session. To involve two peers, open one thread per p
 /djt-connect api-work consult "why does the retry test flake?"
 /djt-connect web-work pair "ship the new auth header end to end"
 /djt-connect status        # open threads, last state, last message
-/djt-connect stop          # close the current thread now
+/djt-connect status all    # every thread, closed ones too
+/djt-connect stop          # close the current thread now; state ends as stop
 ```
 
 Files in this directory:
@@ -61,7 +62,7 @@ Show the brief to the user in one short block, then send. Skip the preview only 
 On each reply:
 1. Append one line per message, sent or received, to `log.md` and write the state to `state`. Line format is in `reference.md`.
 2. Read the envelope and the `progress:` line. Run the stop rules.
-3. If the thread continues, answer with your own envelope and `progress:` line. Do your own part of the work between messages.
+3. If the thread continues, answer with your own envelope and `progress:` line. `INPUT_REQUIRED` is a question for you: answer it. Ask your user only if you cannot. Do your own part of the work between messages.
 4. Every 10 messages, post a three-line status to your user: goal, progress so far, what is next. Then continue. This is a checkpoint, not a stop.
 
 ### 6. Close
@@ -77,7 +78,7 @@ There is no round cap. A thread runs as long as each message moves the work forw
 3. **Loop.** The same question, fix, or failing check comes back a second time.
 4. **Drift.** The work leaves the brief's goal, or a side edits paths outside its writer set.
 5. **Deadlock.** The sides still disagree after two exchanges on the same point. Lay out both positions for the user.
-6. **Needs a human.** `state=BLOCKED` or `INPUT_REQUIRED`: a decision, a permission, or a destructive step. Ask your user. Never ask the peer to work around it.
+6. **Needs a human.** `state=BLOCKED`: a decision, a permission, or a destructive step. Ask your user. Never ask the peer to work around it.
 7. **Silence.** The idle notice expires with no reply, or the watcher times out (30 minutes with no new message).
 8. **Throttle.** Delivery fails with a "keeps answering other sessions" notice.
 

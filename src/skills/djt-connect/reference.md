@@ -96,11 +96,18 @@ else echo "watch ended: $(cat "$D/state")"; fi
 Waking a Gemini peer: Gemini cannot be woken by a file. Ask the user to tell it, in its own terminal: `read ~/.agents/inbox/<thread>/ and reply per the brief`. Or, on the user's go, start a headless turn from the thread dir. Without the trust variable, headless Gemini refuses an untrusted folder. For `consult` and `review`, run it read-only and write its answer yourself:
 
 ```bash
-cd ~/.agents/inbox/<thread> && GEMINI_CLI_TRUST_WORKSPACE=true gemini --approval-mode plan \
+cd ~/.agents/inbox/<thread> && GEMINI_CLI_TRUST_WORKSPACE=true gemini --approval-mode plan --include-directories <repo> \
   -p "read this folder and print your reply per the brief" > <NNN>-<peer>.md.tmp && mv <NNN>-<peer>.md.tmp <NNN>-<peer>.md
 ```
 
-For `handoff` and `pair`, the peer must edit, so use `--approval-mode auto_edit` and run it from the repo the writer paths live in.
+For `handoff` and `pair`, the peer must edit. Run it from the repo the writer paths live in:
+
+```bash
+cd <repo> && GEMINI_CLI_TRUST_WORKSPACE=true gemini --approval-mode auto_edit --include-directories ~/.agents/inbox/<thread> \
+  -p "read ~/.agents/inbox/<thread>/ and reply per the brief"
+```
+
+Gemini is untested here. Run these commands once by hand before relying on them.
 
 ## Manual terminal wake (last resort, user-run)
 
