@@ -574,6 +574,22 @@ sync_agent_doc() {
     fi
 }
 
+# sync_after_hook <file> <name> — run the tool's after-sync lines in its repo, on every sync
+sync_after_hook() {
+    local file="$1" name="$2" hooks cmd output
+    hooks="$(tool_platform_fields "$file" after-sync)"
+    [ -n "$hooks" ] || return 0
+    while IFS= read -r cmd; do
+        [ -n "$cmd" ] || continue
+        if output="$(run_in_repo "$cmd" 2>&1)"; then
+            [ -z "$output" ] || ok "$name: $output"
+        else
+            warn "$name after-sync failed: $cmd"
+            printf '%s\n' "$output" >&2
+        fi
+    done <<< "$hooks"
+}
+
 # sync_tool <file> — read one tools/*.md file and install what it describes
 sync_tool() {
     local file="$1" name repo platforms kind clone_name dir="" platform requirement
@@ -609,6 +625,7 @@ sync_tool() {
         vsix)    sync_vsix_tool "$file" "$name" "$repo" ;;
         *)       warn "$name has unknown kind '$kind' — skipping" ;;
     esac
+    sync_after_hook "$file" "$name"
     sync_agent_doc "$file" "$name"
 }
 
