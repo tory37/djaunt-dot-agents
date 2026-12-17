@@ -75,10 +75,14 @@ Layout:
   files/            # large outputs and artifacts
 ```
 
-Every thread, native or file, logs one line per message to `log.md`:
+Every thread, native or file, logs one line per message to `log.md`. Tools such as session monitors parse it, so keep this exact shape: `msg=<n>`, slugs, a plain `->`, the state in capitals, no extra dates or fields.
 
 ```
-- <hh:mm:ss> msg=<n> <from> -> <to> <state>: <progress line>
+# <thread> requester=<slug> peer=<slug> mode=<mode>
+- <hh:mm:ss> msg=<n> <from> -> <to> <STATE>: <progress line>
+
+## Summary
+<prose, written once at close>
 ```
 
 Write a message: write to `NNN-<from>.md.tmp`, then `mv` it to `NNN-<from>.md`, so the watcher never reads a half-written file. The requester updates `state`. The peer never writes it.
@@ -124,7 +128,7 @@ tmux send-keys -t <pane> Enter                # separate key: Claude drops an En
 ## Status and stop
 
 - `status`: for each dir in `~/.agents/inbox/` whose `state` is not `DONE`, `DECLINED`, or `stop`, show the thread id, `state`, and the last `msg=` line of `log.md`. `status all` lists every thread.
-- `stop`: write `stop` to `state` (the file watcher exits), send `state=DECLINED` with "closed by user", kill any watcher you armed, and summarize in `log.md`.
+- `stop [thread]`: close the named thread. With no thread, close the only open thread this session requested; if more than one is open, list them and ask which. Write `stop` to its `state` (the file watcher exits), send `state=DECLINED` with "closed by user", kill any watcher you armed, and write the `## Summary` section in `log.md`.
 
 ## Troubleshooting
 
