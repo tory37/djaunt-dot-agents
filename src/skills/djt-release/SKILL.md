@@ -41,6 +41,7 @@ The skill is tool-neutral. Map each term to what the user's company uses.
    - List only the user's changes and deploy tasks. Another team's task shows up only when it deploys a repo holding one of the user's changes.
    - A change with no deploy task for its repo is a gap. Record it on the work item with a plain note. Never create the task on your own.
    - From each deploy task, take the steps, version pins (from → to), validation, rollback, and owner. The hub shows facts from these sources, never guesses.
+   - Run the coverage proof below before you call any change covered.
 2. **Start the hub.** Run `djt-hub up release-<yyyy-mm-dd> --title "<Release name>"` in the background. In the same turn, arm a `Monitor` on its output filtered to `"source":"user"`. A background task alone never wakes you, so without the monitor every click and message is lost. Re-arm the monitor each time it expires.
 3. **Load the view.** Copy `view.tsx` over the hub's `view_path`. Patch the full state in one call (see `reference.md`). Check `djt-hub show` for `view_error: null`.
 4. **Check it.** Screenshot the page at 1600px wide (Playwright or headless Chrome) and read the image. Fix layout problems before you show it.
@@ -48,11 +49,27 @@ The skill is tool-neutral. Map each term to what the user's company uses.
 6. **Remember.** Save a memory with the hub id, the parent, the channel, and the restart command.
 7. **Report** the URL and one line per gap.
 
+## Coverage proof
+
+A deploy task that names a change does not prove the change ships. Before you call a change covered, and again at every "are we ready" check:
+
+1. **List fresh.** Re-list every child of the parent and run a text search for the change key. A task created after your last look still counts. Never answer from memory.
+2. **Prove the commit is in the artifact.** Find every merge commit of the change, one per repo or PR. `git fetch` first. Check that the exact ref each task deploys contains it: the release branch, tag, or build SHA (`git merge-base --is-ancestor <commit> <ref>`). A release branch built by cherry-pick or rebase has new SHAs, so when the ancestor check fails, match by patch (`git cherry <ref> <commit>`) or by key (`git log <ref> --grep <key>`). Read the task's "not included" list too. A key that appears only there means the change does not ship.
+3. **Follow riders.** When a change rides another team's task, its fate follows that task. Watch the task for cancel or rescope, and tell the user when it moves.
+4. **Check the card.** Every shipping change has the release version and complete release notes. A non-shipping change that carries the release version is a finding: tell the user, and clear it only on their yes.
+5. **Report per change:** ships (task, ref, commit) or does not ship (why). "Covered" with no ref is not an answer.
+
+Pre-window readiness for each deploy task also means:
+- The build exists and the exact version is pinned on the task. An empty version input that resolves to a different tag is a failed check.
+- Each approval gate has an approver who is in the required group and is not the doer. Check group membership in the source system; never assume it.
+- Release PRs are merged before the window when the process allows it. Check every merge requirement early (checks, approvals, resolved review threads).
+- Each window step on the page carries the exact command or click path, so the window is buttons only.
+
 ## Drive
 
 Each step is one loop:
 
-1. Re-read live state before you act: the ticket, the deploy status, the channel. After any pause, never repeat a side effect that already happened.
+1. Re-read live state before you act: the ticket, the deploy status, the channel. Read comment lists newest first, in full; a tool that returns one comment may return the oldest. After any pause, never repeat a side effect that already happened.
 2. Update the page first: the plan item status, `now`, the monitors, and a timeline entry. Then act.
 3. When the user is needed, set `now.turn: "you"` and one `ask`. Exactly one ask at a time.
 4. On a click event, do the work it asks for, record the result, and move `now` to the next step.

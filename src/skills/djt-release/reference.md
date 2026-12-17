@@ -2,7 +2,7 @@
 
 ## State shape
 
-`view.tsx` reads only these keys. Patch with `djt-hub patch <hub> --json @file`. Give every list item an `id` so later patches can address it (`plan.pre.items.p1.status`).
+`view.tsx` reads only these keys. Patch with `djt-hub patch <hub> --json @file`. The body is a list of `{path, value}`. Give every list item an `id` so later patches can address it (`plan.pre.items.p1.status`). A path segment can also be an array index (`plan.0.items.1.status`), but prefer ids: setting an item to `null` removes it and shifts every later index. A "path not found" on an id path means no item has that `id`; check `djt-hub show`.
 
 | Key | Shape | Notes |
 |---|---|---|
