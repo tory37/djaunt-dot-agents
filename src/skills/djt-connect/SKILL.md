@@ -68,7 +68,7 @@ On each reply:
 
 ### 6. Close
 
-Stop any watcher you armed. Send a final envelope with `state=DONE` or `state=DECLINED` and one line of why, so the peer stops. Write the same state to `state` and a summary to `log.md`. Report to the user: outcome, evidence, files changed, and the log path.
+Stop any watcher you armed. Send a final envelope with `state=DONE` or `state=DECLINED` and one line of why, so the peer stops. Write the same state to `state` and a `## Summary` section at the end of `log.md`. Report to the user: outcome, evidence, files changed, and the log path.
 
 ## Stop rules
 
