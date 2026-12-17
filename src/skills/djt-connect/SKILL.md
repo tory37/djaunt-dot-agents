@@ -1,19 +1,19 @@
 ---
 name: djt-connect
-description: "Connect this session to another agent session that has context it needs. Sends a self-contained brief, wakes the peer, and trades messages until the problem is solved or the thread goes off the rails. Use when the user says another session or agent knows something, asks to connect, pair, consult, or hand off to it. /djt-connect <peer>[,<peer>] [consult|review|handoff|pair] [\"problem\"] | status | stop"
+description: "Connect this session to another agent session that has context it needs. Sends a self-contained brief, wakes the peer, and trades messages until the problem is solved or the thread goes off the rails. Use when the user says another session or agent knows something, asks to connect, pair, consult, or hand off to it. /djt-connect <peer> [consult|review|handoff|pair] [\"problem\"] | status | stop"
 trigger: /djt-connect
 ---
 
 # /djt-connect
 
-Open a thread with one or more peer sessions. This session is the **requester**. It owns the thread, holds the stop rules, and reports to its user. The peer needs no skill: every brief carries the reply rules.
+Open a thread with one peer session. To involve two peers, open one thread per peer. This session is the **requester**. It owns the thread, holds the stop rules, and reports to its user. The peer needs no skill: every brief carries the reply rules.
 
 ## Usage
 
 ```
 /djt-connect api-work consult "why does the retry test flake?"
-/djt-connect api-work,web-work pair "ship the new auth header end to end"
-/djt-connect status        # open threads, last state, last progress
+/djt-connect web-work pair "ship the new auth header end to end"
+/djt-connect status        # open threads, last state, last message
 /djt-connect stop          # close the current thread now
 ```
 
@@ -66,7 +66,7 @@ On each reply:
 
 ### 6. Close
 
-Send a final envelope with `state=DONE` or `state=DECLINED` and one line of why, so the peer stops. Write a summary to `log.md`. Stop any watcher you armed. Report to the user: outcome, evidence, files changed, and the log path.
+Stop any watcher you armed. Send a final envelope with `state=DONE` or `state=DECLINED` and one line of why, so the peer stops. Write the same state to `state` and a summary to `log.md`. Report to the user: outcome, evidence, files changed, and the log path.
 
 ## Stop rules
 
@@ -81,7 +81,7 @@ There is no round cap. A thread runs as long as each message moves the work forw
 7. **Silence.** The idle notice expires with no reply, or the watcher times out (30 minutes with no new message).
 8. **Throttle.** Delivery fails with a "keeps answering other sessions" notice.
 
-On stalls, loops, drift, and deadlock, stop and ask the user: continue, change the ask, or close.
+A peer reply with `progress: stall`, `loop`, or `drift` triggers that rule. On stalls, loops, drift, and deadlock, stop and ask the user: continue, change the ask, or close.
 
 ## Security
 
