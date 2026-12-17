@@ -38,6 +38,7 @@ Sync clones the repo to `$DJAUNT_SRC_DIR/<repo name>`. `DJAUNT_SRC_DIR` is requi
 | `install` | `command` | A shell command, run in the repo. Repeat the key for several. They run in order and stop at the first failure. |
 | `install-<platform>` | no | Same as `install`, used instead of it on that platform, e.g. `install-windows` when the repo's installer is Unix-only. `requires`, `requires-hint`, `check`, and `note` take the same suffix (`-darwin`, `-linux`, `-windows`). |
 | `note` | no | Printed after a successful install. |
+| `after-sync` | no | A shell command, run in the repo after the install step on every sync, even when nothing changed. Use it for work an outside update can undo. Repeat the key for several. A failure warns and sync goes on. Takes the platform suffix, e.g. `after-sync-windows`. |
 | `agent-doc-cmd` | no | A shell command whose output is the agent guide. |
 | `agent-doc-fallback` | no | A repo-relative file to copy when `agent-doc-cmd` fails. |
 | `agent-doc-dest` | no | Destination under `~/.agents/`. Needed with the two keys above. |

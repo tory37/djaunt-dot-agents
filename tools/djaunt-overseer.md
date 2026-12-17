@@ -7,6 +7,7 @@ requires: gh
 requires-hint: see tools/README.md, section Bootstrap CLI tools (gh)
 vsix-extension: djaunt.djaunt-overseer
 vsix-asset: *.vsix
+after-sync-windows: code_exe="${LOCALAPPDATA:-}/Programs/Microsoft VS Code/Code.exe"; [ ! -f "$code_exe" ] || ELECTRON_RUN_AS_NODE=1 "$code_exe" scripts/window-patch/windowPatch.mjs --sync
 ---
 
 # djaunt-overseer
@@ -18,6 +19,8 @@ Vertical tabs for Claude CLI sessions in VS Code. Sessions stay real terminals. 
 1. Clones `tory37/djaunt-overseer` to `$DJAUNT_SRC_DIR/djaunt-overseer`. Fast-forwards it if it exists.
 2. Reads the latest GitHub release tag.
 3. Finds the VS Code CLI (`code` on PATH, or the default install folder on macOS or Windows). Compares the installed version of `djaunt.djaunt-overseer` to that tag. It downloads the `.vsix` and installs it only when they differ.
+
+4. On Windows, puts the optional comic window patch back after a VS Code update. It runs the repo's `scripts/window-patch/windowPatch.mjs --sync` with VS Code's own Node, so it needs no Node install. It does nothing until you turn the patch on once (see "Comic window" in the Overseer README). After it reapplies the patch, quit VS Code completely and open it again.
 
 Reload the editor window after an update. On Windows the extension starts Claude through Git Bash (v0.0.57 or later), which sync already requires.
 
