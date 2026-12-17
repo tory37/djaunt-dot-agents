@@ -1,6 +1,6 @@
 ---
 name: djt-connect
-description: "Connect this session to another agent session that has context it needs. Sends a self-contained brief, wakes the peer, and trades messages until the problem is solved or the thread goes off the rails. Use when the user says another session or agent knows something, asks to connect, pair, consult, or hand off to it. /djt-connect <peer> [consult|review|handoff|pair] [\"problem\"] | status | stop"
+description: "Connect this session to another agent session that has context it needs. Sends a self-contained brief, wakes the peer, and trades messages until the problem is solved or the thread goes off the rails. Use when the user says another session or agent knows something, asks to connect, pair, consult, or hand off to it. /djt-connect <peer> [consult|review|handoff|pair] [\"problem\"] | status | stop [thread]"
 trigger: /djt-connect
 ---
 
@@ -15,7 +15,7 @@ Open a thread with one peer session. To involve two peers, open one thread per p
 /djt-connect web-work pair "ship the new auth header end to end"
 /djt-connect status        # open threads, last state, last message
 /djt-connect status all    # every thread, closed ones too
-/djt-connect stop          # close the current thread now; state ends as stop
+/djt-connect stop [thread] # close that thread, or your only open one; state ends as stop
 ```
 
 Files in this directory:
@@ -42,7 +42,7 @@ Default mode is `consult`. Only one session writes to a path. Name it in the bri
 
 ### 2. Preflight
 
-1. Make the thread id: `<yyyymmdd-hhmm>-<short-slug>`. Create `~/.agents/inbox/<thread>/` with `log.md`.
+1. Make the thread id: `<yyyymmdd-hhmm>-<short-slug>`. Create `~/.agents/inbox/<thread>/` with `log.md`. Its first line is `# <thread> requester=<your slug> peer=<peer slug> mode=<mode>`.
 2. Warn the user once: "If the peer runs in a different permission mode, it holds my messages for approval and drops them after 5 minutes. Approve in that terminal, or run `/config` there to accept messages from other sessions." The mode cannot be read from here, so never claim it matches.
 3. Never change any settings yourself.
 
@@ -60,7 +60,8 @@ Show the brief to the user in one short block, then send. Skip the preview only 
 ### 5. Loop
 
 On each reply:
-1. Append one line per message, sent or received, to `log.md` and write the state to `state`. Line format is in `reference.md`.
+1. Append one line per message, sent or received, to `log.md` and write the state to `state`. Tools parse this log, so use this exact shape and nothing else:
+   `- <hh:mm:ss> msg=<n> <from> -> <to> <STATE>: <progress line>`
 2. Read the envelope and the `progress:` line. Run the stop rules.
 3. If the thread continues, answer with your own envelope and `progress:` line. `INPUT_REQUIRED` is a question for you: answer it. Ask your user only if you cannot. Do your own part of the work between messages.
 4. Every 10 messages, post a three-line status to your user: goal, progress so far, what is next. Then continue. This is a checkpoint, not a stop.
