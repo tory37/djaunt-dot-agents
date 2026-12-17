@@ -28,10 +28,10 @@ warn() { printf '\033[1;33m  !\033[0m %s\n' "$*"; }
 $IS_WINDOWS && log "Windows detected — using junctions for dirs, copies for files"
 
 # ──────────────────────────────────────────────
-# DJAUNT_SRC_DIR — the folder that holds all personal repos. Required.
+# DJAUNT_SRC_DIR — the folder that holds this repo and its companions. Required.
 # ──────────────────────────────────────────────
 if [ -z "${DJAUNT_SRC_DIR:-}" ]; then
-    warn "DJAUNT_SRC_DIR is not set. It names the folder that holds all personal repos. Set it, open a new terminal, and rerun:"
+    warn "DJAUNT_SRC_DIR is not set. It names the folder that holds this repo and its companions. Set it, open a new terminal, and rerun:"
     warn "  Windows (PowerShell, then restart open apps): [Environment]::SetEnvironmentVariable('DJAUNT_SRC_DIR', 'C:/src', 'User')"
     warn "  macOS (zsh):  echo 'export DJAUNT_SRC_DIR=\"\$HOME/src\"' >> ~/.zshrc"
     warn "  Linux (bash): echo 'export DJAUNT_SRC_DIR=\"\$HOME/src\"' >> ~/.bashrc"
@@ -39,7 +39,7 @@ if [ -z "${DJAUNT_SRC_DIR:-}" ]; then
 fi
 $IS_WINDOWS && DJAUNT_SRC_DIR="$(cygpath -u "$DJAUNT_SRC_DIR")"
 mkdir -p "$DJAUNT_SRC_DIR"
-log "Personal repos: $DJAUNT_SRC_DIR"
+log "Companion repos: $DJAUNT_SRC_DIR"
 
 # ──────────────────────────────────────────────
 # Prerequisites

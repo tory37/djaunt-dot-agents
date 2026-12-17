@@ -140,7 +140,7 @@ Example: `~/.agents/extensions/work.md` might contain your company's coding stan
 
 ## Getting started on a new machine
 
-`DJAUNT_SRC_DIR` names the folder that holds all personal repos: this one, its companions, and any other personal work. It is required. Sync stops before it deploys anything when it is unset. Pick any folder on any drive.
+`DJAUNT_SRC_DIR` names the folder that holds this repo and its companions, side by side. It is required. Sync stops before it deploys anything when it is unset. Pick any folder on any drive. Other personal repos can live there too, or in category folders beside it, such as `Code/Apps` and `Code/Games` next to `Code/Djaunt Projects`.
 
 ```bash
 # 1. Set DJAUNT_SRC_DIR to any folder, then open a new terminal
