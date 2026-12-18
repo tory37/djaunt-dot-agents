@@ -17,11 +17,13 @@ Other AI tools are not supported.
 ```
 CLAUDE.md          — Context for Claude Code when working in this repo
 AGENTS.md          — Context for other agents (Codex, etc.) when working in this repo
-GEMINI.md          — Context for Gemini CLI when working in this repo
+GEMINI.md          — Context for Antigravity when working in this repo
 src/
   AGENTS.md        — The shared system prompt / global instructions (deployed to all tools)
   assets/          — Reference files the instructions point to (copied to ~/.agents/assets/)
     ai-identity/   — One "You are X" header per AI, written above AGENTS.md in its copy
+    model-routing.md — Which AI and model does each job best, with dated evidence
+    ai-roster.md   — The subagent and model each AI uses per role
   claude-settings.json — Owned keys merged into ~/.claude/settings.json by sync
   statusline-command.sh — Claude Code status line (installed to ~/.claude/)
   skills/          — Shared skills (all three AIs load them from ~/.agents/skills)

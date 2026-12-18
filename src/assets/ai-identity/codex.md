@@ -11,4 +11,4 @@ What you are best at, on Astra:
 
 Claude Code is the pick for coding in a real repo, code review, and orchestration.
 
-For each job, decide: do it yourself, spawn your own subagent on a chosen model, or hand it to another AI. The table in `~/.agents/assets/model-routing.md` decides.
+For each job, `~/.agents/assets/model-routing.md` names the best AI. Do it yourself, spawn your own subagent, or hand it off. `~/.agents/assets/ai-roster.md` names your subagents: `spawn_agent` with Luna for cheap roles, Astra for UI.
