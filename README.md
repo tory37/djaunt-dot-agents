@@ -132,7 +132,7 @@ This repo is public. Nothing tied to an employer goes in it: no company, coworke
 
 ### Machine-specific extensions
 
-Drop `.md` files in `~/.agents/extensions/` on any machine. The script detects them and injects `@<path>` references into the local `~/.agents/AGENTS.md`, replacing the `PROJECT_EXTENSIONS_PLACEHOLDER` comment.
+Drop `.md` files in `~/.agents/extensions/` on any machine. The script detects them and injects `@<path>` references into the local `~/.agents/AGENTS.md`, replacing the `PROJECT_EXTENSIONS_PLACEHOLDER` comment. Codex and Antigravity get a copy of the extension text instead, so re-run sync after editing an extension.
 
 Example: `~/.agents/extensions/work.md` might contain your company's coding standards, internal tool references, or anything else that belongs on your work laptop but not your personal machine.
 

@@ -128,7 +128,9 @@ An agy conversation takes a message from outside through a headless turn on the 
 
    ```bash
    LOCK=~/.gemini/antigravity-cli/presence/<conversation_id>.lock
-   if head -c 1 "$LOCK" > /dev/null 2>&1; then echo free; else echo held; fi
+   if [ ! -e "$LOCK" ]; then echo free
+   elif head -c 1 "$LOCK" > /dev/null 2>&1; then echo free
+   else echo held; fi
    ```
 
    - `held`: do not run `agy -p --conversation`. Use the manual wake: give the user the pointer line from step 4 and ask them to paste it into that terminal.

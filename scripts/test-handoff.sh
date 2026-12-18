@@ -222,6 +222,7 @@ cat > "$FAKE_AGY_BIN/agy" <<'FAKE'
 printf '%s\n' "$@" > "$FAKE_AGY_ARGS_FILE"
 (pwd -W 2>/dev/null || pwd) > "$FAKE_AGY_CWD_FILE"
 cat .handoff/brief.md > "$FAKE_AGY_PROMPT_FILE"
+if git check-ignore -q .handoff/brief.md && git check-ignore -q .handoff/.gitignore; then echo yes; else echo no; fi > "$FAKE_AGY_IGNORED_FILE"
 if [ "${FAKE_AGY_FAILS:-}" = 1 ]; then exit 1; fi
 if [ "${FAKE_AGY_HANGS:-}" = 1 ]; then exec sleep 30; fi
 step='{"event":"step_update","step_update":{"conversation_id":"c0ffee00-0000-0000-0000-000000000000","new_field":1,'
@@ -249,6 +250,8 @@ echo '{"event":"result","result":{"conversation_id":"c0ffee00-0000-0000-0000-000
 FAKE
 chmod +x "$FAKE_AGY_BIN/agy"
 export FAKE_AGY_ARGS_FILE="$WORK_DIR/agy-args" FAKE_AGY_CWD_FILE="$WORK_DIR/agy-cwd" FAKE_AGY_PROMPT_FILE="$WORK_DIR/agy-prompt"
+export FAKE_AGY_IGNORED_FILE="$WORK_DIR/agy-ignored"
+main_exclude_before="$(cat "$TARGET_REPO/.git/info/exclude" 2>/dev/null)"
 export LOCALAPPDATA="$WORK_DIR/no-local-app-data"
 REFERENCE_IMAGE="$WORK_DIR/ref.png"
 echo "not really a png" > "$REFERENCE_IMAGE"
@@ -265,8 +268,8 @@ expect "agy: the prompt points at the brief" yes "$(grep -A1 -x -- -p "$FAKE_AGY
 expect "agy: the brief in the worktree holds the job" yes "$(grep -qx 'Make page.html' "$FAKE_AGY_PROMPT_FILE" && echo yes || echo no)"
 expect "agy: the brief names the image by its index" yes "$(grep -q '\.handoff/1-ref\.png' "$FAKE_AGY_PROMPT_FILE" && echo yes || echo no)"
 expect "agy: the input folder is gone after the run" no "$([ -d "$agy_worktree/.handoff" ] && echo yes || echo no)"
-expect "agy: the input folder is in the repo's exclude file" yes \
-    "$(grep -qxF '.handoff/' "$TARGET_REPO/.git/info/exclude" && echo yes || echo no)"
+expect "agy: the input folder is ignored inside the worktree" yes "$(cat "$FAKE_AGY_IGNORED_FILE")"
+expect "agy: the main repo's exclude file is unchanged" "$main_exclude_before" "$(cat "$TARGET_REPO/.git/info/exclude" 2>/dev/null)"
 expect "agy: a clean run prints no input warning" 0 "$(grep -c '^warning:' "$WORK_DIR/agy-out")"
 agy_summary="$(sed -n 's/^result: //p' "$WORK_DIR/agy-out")"
 expect "agy: the summary is the final response" "Built page.html" "$(cat "$agy_summary" 2>/dev/null)"
@@ -278,6 +281,7 @@ expect "agy: progress ends with the turn" yes "$(tail -n 1 "$agy_progress" | gre
 
 FAKE_AGY_IDLE=1 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-idle "$BRIEF" "$REFERENCE_IMAGE" >/dev/null 2>&1
 expect "agy: SUCCESS with no change exits 4, the brief and images not counted" 4 "$?"
+expect "agy: a run with no change removes the input folder" no "$([ -d "$TARGET_REPO-handoff-agy-idle/.handoff" ] && echo yes || echo no)"
 
 FAKE_AGY_ODD_FIELDS=1 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-odd "$BRIEF" > "$WORK_DIR/agy-odd-out" 2>/dev/null
 expect "agy: fields of an unexpected type still exit 0" 0 "$?"
@@ -307,6 +311,7 @@ expect "agy: that refusal leaves no branch" "" "$(git -C "$INPUT_FOLDER_REPO" br
 
 FAKE_AGY_FAILS=1 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-broken "$BRIEF" >/dev/null 2>&1
 expect "agy: a failed run exits 4" 4 "$?"
+expect "agy: a failed run removes the input folder" no "$([ -d "$TARGET_REPO-handoff-agy-broken/.handoff" ] && echo yes || echo no)"
 
 agy_hung_start_seconds=$SECONDS
 FAKE_AGY_HANGS=1 HANDOFF_TIMEOUT_SECONDS=2 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-hung "$BRIEF" >/dev/null 2>&1

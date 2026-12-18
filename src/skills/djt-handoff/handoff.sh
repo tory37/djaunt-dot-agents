@@ -129,17 +129,11 @@ else
     if [ -e "$worktree/$AGY_INPUT_FOLDER" ]; then
         discard_worktree_and_exit "the repo already has $AGY_INPUT_FOLDER, which agy needs for its input; rename it first"
     fi
-    exclude_file="$(git -C "$worktree" rev-parse --git-path info/exclude)"
-    case "$exclude_file" in
-        /*|[A-Za-z]:*) ;;
-        *) exclude_file="$worktree/$exclude_file" ;;
-    esac
-    mkdir -p "$(dirname "$exclude_file")"
-    grep -qxF "$AGY_INPUT_FOLDER/" "$exclude_file" 2>/dev/null || printf '%s/\n' "$AGY_INPUT_FOLDER" >> "$exclude_file"
-
     # agy takes neither a prompt on stdin nor an image flag, so the brief and images go into the worktree.
     mkdir -p "$worktree/$AGY_INPUT_FOLDER"
     trap remove_agy_input EXIT
+    # A linked worktree shares the main repo's info/exclude, so the folder ignores itself instead.
+    printf '*\n' > "$worktree/$AGY_INPUT_FOLDER/.gitignore"
     {
         cat "$brief_file"
         if [ "$#" -gt 0 ]; then
