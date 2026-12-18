@@ -34,7 +34,7 @@ The rules live in `~/.agents/assets/model-routing.md` (job to AI and model) and 
    - **Codex:** spawn research subagents with `spawn_agent`, on the researcher model from `ai-roster.md`. Each gets the same brief.
    - **Antigravity:** use the built-in `research` subagent with the same brief.
    - If you can't spawn subagents or the research tool fails, run the loop yourself: search, open each source, record the facts in the source table, then go to the next job. Never skip a job without saying so.
-4. **Grade.** For each job, fill the source table (`reference.md`): URL, date, eval, sample size, whether the eval matches the job. Set certainty with the source rules. Two independent sources that agree are needed for Confirmed.
+4. **Grade.** For each job, fill the source table (`reference.md`): URL, date, eval, sample size, whether the eval matches the job. Set certainty with the source rules. Two independent sources that agree are needed for Confirmed. A live test here counts as one.
 5. **Draft the change.** Compare the findings to the current rows. Propose a change only when the evidence differs from the row, or the row is over 90 days old. A re-checked row with the same result gets a new Checked date and fresh evidence. Write the change as a unified diff against both files.
 6. **Report.** Write the HTML report (Output). Show the diff in chat.
 7. **Apply on yes.** Apply the diff only after the user says yes. Apply only the parts they approve. After applying, run `bash scripts/check-budget.sh` if the rules files live in a repo that has it.

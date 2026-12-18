@@ -37,6 +37,6 @@ Antigravity rows are pending. This account has only `gemini-4-hydrogen-{low,medi
 ## Adding or changing a row
 
 - Add a row only with a dated source. Remove a row when newer evidence reverses it.
-- Certainty is Confirmed (benchmark or live test), High Probability (one study or review), or Possible (judgment, no data yet).
+- Certainty is Confirmed (two independent benchmarks, or one benchmark plus a live test here), High Probability (one study or review), or Possible (judgment, no data yet).
 - A row whose Checked date is more than 90 days old still routes. Tell the user in one line that it is due for a re-check with `/djt-model-research`.
 - Run `/djt-model-research` for re-checks and new rows. It opens each row's sources again and proposes new scores, certainty, and dates as a diff. It changes this file only on the user's yes.

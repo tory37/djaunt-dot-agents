@@ -27,7 +27,7 @@ Prefer dated, independent sources. Record for every source: URL, publish or snap
 
 Rules:
 
-- **Confirmed:** at least 2 independent sources agree, and at least one eval matches the job. Two boards from one vendor count as one source.
+- **Confirmed:** at least 2 independent sources agree, and at least one eval matches the job. A live test on this machine (a real handoff that landed good work) counts as one source. Two boards from one vendor count as one source.
 - **High Probability:** one strong independent source that matches the job, or two that match it only in part.
 - **Possible:** vendor claims only, an eval that does not match the job, sources that disagree, or the owner's judgment.
 - **Young models:** a model released less than 30 days ago is Possible at most. Its board scores move while votes come in.
