@@ -2,14 +2,14 @@
 # codex-config.sh — Make sure Codex's config.toml lets handoffs run with no prompts and no sandbox.
 # Usage: codex-config.sh [--check]
 # Adds missing top-level keys at the top of the file and never changes a key already set.
-# Exit 0: the config is ready. Exit 1: a key is missing (--check) or set to another value.
+# Exit 0: the config is ready. Exit 1: a key is missing (--check), set to another value, or a profile is selected.
 
 set -uo pipefail
 
 CONFIG_FILE="${CODEX_HOME:-$HOME/.codex}/config.toml"
 REQUIRED_SETTINGS=(
-    'approval_policy="never"'
-    'sandbox_mode="danger-full-access"'
+    'approval_policy=never'
+    'sandbox_mode=danger-full-access'
 )
 
 top_level_value() {
@@ -20,9 +20,9 @@ top_level_value() {
         {
             line = $0
             sub(/[[:space:]]*#.*$/, "", line)
-            if (match(line, "^[[:space:]]*" key "[[:space:]]*=")) {
+            if (match(line, "^[[:space:]]*[\"'\'']?" key "[\"'\'']?[[:space:]]*=")) {
                 value = substr(line, RLENGTH + 1)
-                gsub(/^[[:space:]]+|[[:space:]]+$/, "", value)
+                gsub(/^[[:space:]"'\'']+|[[:space:]"'\'']+$/, "", value)
                 print value
                 exit
             }
@@ -32,6 +32,12 @@ top_level_value() {
 is_check_only=no
 [ "${1:-}" = "--check" ] && is_check_only=yes
 
+selected_profile="$(top_level_value profile)"
+if [ -n "$selected_profile" ]; then
+    echo "codex-config: $CONFIG_FILE selects profile $selected_profile, which can override these keys. Check it by hand." >&2
+    exit 1
+fi
+
 missing_lines=()
 has_conflict=no
 for setting in "${REQUIRED_SETTINGS[@]}"; do
@@ -39,9 +45,9 @@ for setting in "${REQUIRED_SETTINGS[@]}"; do
     wanted_value="${setting#*=}"
     current_value="$(top_level_value "$key")"
     if [ -z "$current_value" ]; then
-        missing_lines+=("$key = $wanted_value")
+        missing_lines+=("$key = \"$wanted_value\"")
     elif [ "$current_value" != "$wanted_value" ]; then
-        echo "codex-config: $key is $current_value in $CONFIG_FILE; handoffs need $wanted_value. Left as is." >&2
+        echo "codex-config: $key is \"$current_value\" in $CONFIG_FILE; handoffs need \"$wanted_value\". Left as is." >&2
         has_conflict=yes
     fi
 done
@@ -59,9 +65,13 @@ if [ "$is_check_only" = yes ]; then
 fi
 
 mkdir -p "$(dirname "$CONFIG_FILE")"
-updated_file="$CONFIG_FILE.djt-tmp"
-{
-    printf '%s\n' "${missing_lines[@]}"
-    [ -f "$CONFIG_FILE" ] && echo && cat "$CONFIG_FILE"
-} > "$updated_file" && mv "$updated_file" "$CONFIG_FILE"
+updated_content="$(printf '%s\n' "${missing_lines[@]}")"
+if [ -f "$CONFIG_FILE" ]; then
+    updated_content="$updated_content"$'\n\n'"$(cat "$CONFIG_FILE")"
+fi
+# Write through the path, not mv over it, so a symlinked config stays a link.
+if ! printf '%s\n' "$updated_content" > "$CONFIG_FILE"; then
+    echo "codex-config: could not write $CONFIG_FILE" >&2
+    exit 1
+fi
 echo "codex-config: added ${missing_lines[*]} to $CONFIG_FILE"

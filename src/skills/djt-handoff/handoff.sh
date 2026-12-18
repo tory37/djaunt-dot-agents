@@ -60,19 +60,25 @@ done
 worktree_git_dir="$(git -C "$worktree" rev-parse --absolute-git-dir)"
 result_file="$worktree_git_dir/handoff-result.md"
 progress_file="$worktree_git_dir/handoff-progress.log"
+progress_done_marker="$worktree_git_dir/handoff-progress.done"
+rm -f "$progress_done_marker"
 
 run_with_timeout=()
-if command -v timeout >/dev/null 2>&1; then
-    run_with_timeout=(timeout "$HANDOFF_TIMEOUT_SECONDS")
-fi
+for timeout_command in timeout gtimeout; do
+    if command -v "$timeout_command" >/dev/null 2>&1; then
+        run_with_timeout=("$timeout_command" "$HANDOFF_TIMEOUT_SECONDS")
+        break
+    fi
+done
 
 describe_codex_events() {
     if ! command -v jq >/dev/null 2>&1; then
         sed -un 's/^{"type":"\([a-z._]*\)".*/\1/p'
         return
     fi
-    jq -r --unbuffered '
+    jq -rR --unbuffered '
         def short: tostring | gsub("\\s+"; " ") | .[0:120];
+        fromjson? |
         if .type == "turn.started" then "turn started"
         elif .type == "item.started" and .item.type == "command_execution" then "run: \(.item.command | short)"
         elif .type == "item.completed" and .item.type == "file_change" then "edit: \([.item.changes[].path] | join(", ") | short)"
@@ -91,19 +97,22 @@ stamp_progress_lines() {
 }
 
 echo "handoff: progress in $progress_file" >&2
-exec {codex_events_fd}> >(describe_codex_events | stamp_progress_lines)
-progress_writer_pid=$!
+# Fd 3 carries Codex's events. A fixed fd and a done marker, not {var}> or a wait on the writer: macOS ships bash 3.2.
+exec 3> >(describe_codex_events | stamp_progress_lines; touch "$progress_done_marker")
 
 ${run_with_timeout[@]+"${run_with_timeout[@]}"} codex exec --json -m "$HANDOFF_MODEL" -C "$worktree" -c model_reasoning_effort="$HANDOFF_EFFORT" \
-    ${image_args[@]+"${image_args[@]}"} -o "$result_file" - < "$brief_file" >&"$codex_events_fd" &
+    ${image_args[@]+"${image_args[@]}"} -o "$result_file" - < "$brief_file" >&3 &
 codex_pid=$!
 # timeout passes TERM to its whole process group, and Git Bash ends a native child's Windows tree with it.
 trap 'kill -TERM "$codex_pid" 2>/dev/null; echo "handoff: interrupted; worktree kept at $worktree" >&2; exit "$EXIT_MODEL_FAILED"' INT TERM
 wait "$codex_pid"
 codex_exit_code=$?
 trap - INT TERM
-exec {codex_events_fd}>&-
-wait "$progress_writer_pid" 2>/dev/null
+exec 3>&-
+for _ in $(seq 50); do
+    [ -f "$progress_done_marker" ] && break
+    sleep 0.1
+done
 if [ "$codex_exit_code" -ne 0 ]; then
     echo "handoff: $HANDOFF_MODEL failed or timed out; worktree kept at $worktree" >&2
     exit "$EXIT_MODEL_FAILED"

@@ -53,6 +53,7 @@ while [ "$#" -gt 0 ]; do
 done
 cat > /dev/null
 echo '{"type":"thread.started","thread_id":"fake"}'
+echo 'a line that is not JSON'
 echo '{"type":"turn.started"}'
 echo '{"type":"item.started","item":{"id":"item_0","type":"command_execution","command":"ls\n-la","status":"in_progress"}}'
 echo "<html></html>" > "$worktree/page.html"
@@ -95,6 +96,24 @@ printf 'approval_policy = "on-request"\n' > "$CONFLICT_HOME/config.toml"
 CODEX_HOME="$CONFLICT_HOME" bash "$CONFIG_SCRIPT" >/dev/null 2>&1
 expect "setup refuses a key set to another value" 1 "$?"
 expect "setup leaves that value alone" 'approval_policy = "on-request"' "$(cat "$CONFLICT_HOME/config.toml")"
+
+FRESH_HOME="$WORK_DIR/fresh-home"
+CODEX_HOME="$FRESH_HOME" bash "$CONFIG_SCRIPT" >/dev/null 2>&1
+expect "setup on a machine with no config exits 0" 0 "$?"
+CODEX_HOME="$FRESH_HOME" bash "$CONFIG_SCRIPT" --check >/dev/null 2>&1
+expect "setup on a machine with no config writes a ready config" 0 "$?"
+
+QUOTED_HOME="$WORK_DIR/quoted-home"
+mkdir -p "$QUOTED_HOME"
+printf '"approval_policy" = '"'never'"'\nsandbox_mode = "danger-full-access"  # set by hand\n' > "$QUOTED_HOME/config.toml"
+CODEX_HOME="$QUOTED_HOME" bash "$CONFIG_SCRIPT" --check >/dev/null 2>&1
+expect "quoted keys and values count as set" 0 "$?"
+
+PROFILE_HOME="$WORK_DIR/profile-home"
+mkdir -p "$PROFILE_HOME"
+printf 'profile = "careful"\napproval_policy = "never"\nsandbox_mode = "danger-full-access"\n' > "$PROFILE_HOME/config.toml"
+CODEX_HOME="$PROFILE_HOME" bash "$CONFIG_SCRIPT" --check >/dev/null 2>&1
+expect "a selected profile fails the check" 1 "$?"
 
 PATH="$EMPTY_BIN" "$BASH" "$HANDOFF_SCRIPT" "$TARGET_REPO" missing "$BRIEF" >/dev/null 2>&1
 expect "codex missing exits 3" 3 "$?"

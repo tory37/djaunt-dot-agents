@@ -124,8 +124,10 @@ A Codex session takes a message from outside through `codex queue`. A shared loc
    ```bash
    codex app-server daemon start < /dev/null > /dev/null
    codex queue --thread <uuid> --resume < /dev/null \
-     --message "[connect thread=<id>] Read $(cygpath -m ~/.agents/inbox/<thread>)/<NNN>-<you>.md and reply per the brief there."
+     --message "[connect thread=<id>] Read $THREAD_DIR/<NNN>-<you>.md and reply per the brief there."
    ```
+
+   Set `THREAD_DIR` first: `THREAD_DIR=~/.agents/inbox/<thread>`, then on Windows `THREAD_DIR=$(cygpath -m "$THREAD_DIR")`, since a native Codex can't read a `/c/...` path.
 
    `daemon start` does nothing when the daemon already runs. Without the daemon, `queue` only stores the message and prints "could not resume thread".
 4. **Wait** with the transport 2 watcher. The peer writes `NNN-<peer>.md` by the receiver rules. Wake it again with each later message.
@@ -157,7 +159,7 @@ tmux send-keys -t <pane> Enter                # separate key: Claude drops an En
 | Two `ListAgents` rows share the name | Duplicate session names | Use the `name [ref]` form from the listing |
 | Peer not listed | Peer is on another machine, in the cloud, or not running | Not supported. Ask the user to open it here |
 | Idle notice "expired" | Peer stayed busy or exited | Stop rule 7. Ask the user |
-| Codex: "could not resume thread" | No Codex daemon running | Run `codex app-server daemon start`, then queue again with `--resume`. The stored message runs first |
+| Codex: "could not resume thread" | No Codex daemon running | Run `codex app-server daemon start`, then queue `--message continue --resume`. The stored pointer runs first, so do not send it again |
 
 ## Worked example
 
