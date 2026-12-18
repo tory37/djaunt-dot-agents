@@ -1,0 +1,221 @@
+#!/usr/bin/env bash
+# test-handoff.sh — Run src/skills/djt-handoff/handoff.sh against a fake codex and a temp repo.
+# Usage: bash scripts/test-handoff.sh
+# Exit 1 if any assertion fails.
+
+set -uo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+HANDOFF_SCRIPT="$REPO_ROOT/src/skills/djt-handoff/handoff.sh"
+
+RED='\033[0;31m'; GREEN='\033[0;32m'; NC='\033[0m'
+FAILURE_COUNT=0
+
+expect() {
+    local description="$1" expected="$2" actual="$3"
+    if [ "$expected" = "$actual" ]; then
+        printf "${GREEN}PASS${NC}  %s\n" "$description"
+    else
+        printf "${RED}FAIL${NC}  %s (expected %s, got %s)\n" "$description" "$expected" "$actual"
+        ((++FAILURE_COUNT))
+    fi
+}
+
+WORK_DIR="$(mktemp -d)"
+trap 'rm -rf "$WORK_DIR"' EXIT
+
+TARGET_REPO="$WORK_DIR/target"
+git init -q "$TARGET_REPO"
+git -C "$TARGET_REPO" -c user.name=test -c user.email=test@example.com commit -q --allow-empty -m "Start"
+BRIEF="$WORK_DIR/brief.md"
+echo "Make page.html" > "$BRIEF"
+
+FAKE_BIN="$WORK_DIR/fake-bin"
+mkdir -p "$FAKE_BIN"
+cat > "$FAKE_BIN/codex" <<'FAKE'
+#!/usr/bin/env bash
+printf '%s\n' "$@" > "$FAKE_ARGS_FILE"
+if [ "${FAKE_CODEX_FAILS:-}" = 1 ]; then exit 1; fi
+if [ "${FAKE_CODEX_IDLE:-}" = 1 ]; then exit 0; fi
+if [ "${FAKE_CODEX_SLEEPS:-}" = 1 ]; then cat > /dev/null; exec sleep 30; fi
+if [ "${FAKE_CODEX_HANGS:-}" = 1 ]; then
+    sleep 30 &
+    echo "$$ $!" > "${FAKE_PIDS_FILE:-/dev/null}"
+    wait
+    exit 0
+fi
+worktree=""; result=""
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -C) worktree="$2"; shift ;;
+        -o) result="$2"; shift ;;
+    esac
+    shift
+done
+cat > /dev/null
+echo '{"type":"thread.started","thread_id":"fake"}'
+echo 'a line that is not JSON'
+echo '{"type":"turn.started"}'
+echo '{"type":"item.started","item":{"id":"item_0","type":"command_execution","command":"ls\n-la","status":"in_progress"}}'
+echo "<html></html>" > "$worktree/page.html"
+echo '{"type":"item.completed","item":{"id":"item_1","type":"file_change","changes":[{"path":"page.html","kind":"add"}],"status":"completed"}}'
+echo "Built page.html" > "$result"
+echo '{"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"Built page.html","phase":"final_answer"}}'
+echo '{"type":"turn.completed","usage":{}}'
+if [ "${FAKE_CODEX_COMMITS:-}" = 1 ]; then
+    git -C "$worktree" add page.html
+    git -C "$worktree" -c user.name=test -c user.email=test@example.com commit -q -m "Add page"
+fi
+FAKE
+chmod +x "$FAKE_BIN/codex"
+export FAKE_ARGS_FILE="$WORK_DIR/codex-args"
+
+EMPTY_BIN="$WORK_DIR/empty-bin"
+mkdir -p "$EMPTY_BIN"
+
+CONFIG_SCRIPT="$REPO_ROOT/src/skills/djt-handoff/codex-config.sh"
+export CODEX_HOME="$WORK_DIR/codex-home"
+mkdir -p "$CODEX_HOME"
+printf '[tui]\nscreen_reader_detection_done = true\n' > "$CODEX_HOME/config.toml"
+
+bash "$CONFIG_SCRIPT" --check >/dev/null 2>&1
+expect "a config without the keys fails the check" 1 "$?"
+PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" unconfigured "$BRIEF" >/dev/null 2>&1
+expect "a handoff with an unready config exits 3" 3 "$?"
+bash "$CONFIG_SCRIPT" >/dev/null
+expect "setup puts the keys above the first table" 'approval_policy = "never"' "$(head -n 1 "$CODEX_HOME/config.toml")"
+expect "setup keeps the existing tables" yes "$(grep -qx 'screen_reader_detection_done = true' "$CODEX_HOME/config.toml" && echo yes || echo no)"
+config_before_rerun="$(cat "$CODEX_HOME/config.toml")"
+bash "$CONFIG_SCRIPT" >/dev/null
+expect "a second setup run changes nothing" "$config_before_rerun" "$(cat "$CODEX_HOME/config.toml")"
+bash "$CONFIG_SCRIPT" --check >/dev/null 2>&1
+expect "a ready config passes the check" 0 "$?"
+
+CONFLICT_HOME="$WORK_DIR/conflict-home"
+mkdir -p "$CONFLICT_HOME"
+printf 'approval_policy = "on-request"\n' > "$CONFLICT_HOME/config.toml"
+CODEX_HOME="$CONFLICT_HOME" bash "$CONFIG_SCRIPT" >/dev/null 2>&1
+expect "setup refuses a key set to another value" 1 "$?"
+expect "setup leaves that value alone" 'approval_policy = "on-request"' "$(cat "$CONFLICT_HOME/config.toml")"
+
+FRESH_HOME="$WORK_DIR/fresh-home"
+CODEX_HOME="$FRESH_HOME" bash "$CONFIG_SCRIPT" >/dev/null 2>&1
+expect "setup on a machine with no config exits 0" 0 "$?"
+CODEX_HOME="$FRESH_HOME" bash "$CONFIG_SCRIPT" --check >/dev/null 2>&1
+expect "setup on a machine with no config writes a ready config" 0 "$?"
+
+QUOTED_HOME="$WORK_DIR/quoted-home"
+mkdir -p "$QUOTED_HOME"
+printf '"approval_policy" = '"'never'"'\nsandbox_mode = "danger-full-access"  # set by hand\n' > "$QUOTED_HOME/config.toml"
+CODEX_HOME="$QUOTED_HOME" bash "$CONFIG_SCRIPT" --check >/dev/null 2>&1
+expect "quoted keys and values count as set" 0 "$?"
+
+EMPTY_VALUE_HOME="$WORK_DIR/empty-value-home"
+mkdir -p "$EMPTY_VALUE_HOME"
+printf 'approval_policy = ""\n' > "$EMPTY_VALUE_HOME/config.toml"
+CODEX_HOME="$EMPTY_VALUE_HOME" bash "$CONFIG_SCRIPT" >/dev/null 2>&1
+expect "setup refuses a key set to an empty value" 1 "$?"
+expect "setup adds no second copy of that key" 1 "$(grep -c approval_policy "$EMPTY_VALUE_HOME/config.toml")"
+
+BOM_HOME="$WORK_DIR/bom-home"
+mkdir -p "$BOM_HOME"
+printf '\357\273\277approval_policy = "never"\nsandbox_mode = "danger-full-access"\n' > "$BOM_HOME/config.toml"
+CODEX_HOME="$BOM_HOME" bash "$CONFIG_SCRIPT" --check >/dev/null 2>&1
+expect "a config that starts with a BOM still passes the check" 0 "$?"
+printf '\357\273\277[tui]\nscreen_reader_detection_done = true\n' > "$BOM_HOME/config.toml"
+CODEX_HOME="$BOM_HOME" bash "$CONFIG_SCRIPT" >/dev/null 2>&1
+expect "setup on a BOM config leaves no BOM inside the file" 0 "$(grep -c $'\357\273\277' "$BOM_HOME/config.toml")"
+
+PROFILE_HOME="$WORK_DIR/profile-home"
+mkdir -p "$PROFILE_HOME"
+printf 'profile = "careful"\napproval_policy = "never"\nsandbox_mode = "danger-full-access"\n' > "$PROFILE_HOME/config.toml"
+CODEX_HOME="$PROFILE_HOME" bash "$CONFIG_SCRIPT" --check >/dev/null 2>&1
+expect "a selected profile fails the check" 1 "$?"
+
+PATH="$EMPTY_BIN" "$BASH" "$HANDOFF_SCRIPT" "$TARGET_REPO" missing "$BRIEF" >/dev/null 2>&1
+expect "codex missing exits 3" 3 "$?"
+
+PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" page "$BRIEF" ref.png > "$WORK_DIR/out" 2>/dev/null
+expect "success exits 0" 0 "$?"
+expect "the model wrote into the worktree" yes "$([ -f "$TARGET_REPO-handoff-page/page.html" ] && echo yes || echo no)"
+expect "the work is on its own branch" handoff/page "$(git -C "$TARGET_REPO-handoff-page" branch --show-current)"
+expect "the target checkout is untouched" no "$([ -f "$TARGET_REPO/page.html" ] && echo yes || echo no)"
+summary_path="$(sed -n 's/^result: //p' "$WORK_DIR/out")"
+expect "the summary is kept in the worktree's git folder" "Built page.html" "$(cat "$summary_path" 2>/dev/null)"
+expect "the model works in the worktree" "$(sed -n 's/^worktree: //p' "$WORK_DIR/out")" "$(grep -A1 -x -- -C "$FAKE_ARGS_FILE" | tail -n 1)"
+expect "the image is passed" ref.png "$(grep -A1 -x -- -i "$FAKE_ARGS_FILE" | tail -n 1)"
+expect "codex is asked for JSON events" yes "$(grep -qx -- --json "$FAKE_ARGS_FILE" && echo yes || echo no)"
+expect "stdout holds only the three report lines" 3 "$(wc -l < "$WORK_DIR/out" | tr -d ' ')"
+progress_log="$(dirname "$summary_path")/handoff-progress.log"
+expect "progress shows the shell command on one line" yes "$(grep -q 'run: ls -la$' "$progress_log" && echo yes || echo no)"
+expect "progress shows the file edit" yes "$(grep -q 'edit: page.html$' "$progress_log" && echo yes || echo no)"
+expect "progress shows the end of the turn" yes "$(tail -n 1 "$progress_log" | grep -q 'turn done$' && echo yes || echo no)"
+
+FAKE_CODEX_FAILS=1 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" broken "$BRIEF" >/dev/null 2>&1
+expect "model failure exits 4" 4 "$?"
+
+FAKE_CODEX_IDLE=1 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" idle "$BRIEF" >/dev/null 2>&1
+expect "a model that changes nothing exits 4" 4 "$?"
+expect "the run relies on config, not the bypass flag" no "$(grep -qx -- --dangerously-bypass-approvals-and-sandbox "$FAKE_ARGS_FILE" && echo yes || echo no)"
+
+PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" no-image "$BRIEF" >/dev/null 2>&1
+expect "a run with no images exits 0" 0 "$?"
+
+FAKE_CODEX_COMMITS=1 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" committed "$BRIEF" >/dev/null 2>&1
+expect "a model that commits its work exits 0" 0 "$?"
+
+hung_start_seconds=$SECONDS
+FAKE_CODEX_HANGS=1 HANDOFF_TIMEOUT_SECONDS=2 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" hung "$BRIEF" >/dev/null 2>&1
+expect "a model that runs past the timeout exits 4" 4 "$?"
+expect "the timeout stops the run early" yes "$([ $((SECONDS - hung_start_seconds)) -lt 20 ] && echo yes || echo no)"
+
+watchdog_start_seconds=$SECONDS
+watchdog_output="$(HANDOFF_TIMEOUT_COMMANDS=none FAKE_CODEX_SLEEPS=1 HANDOFF_TIMEOUT_SECONDS=2 PATH="$FAKE_BIN:$PATH" \
+    bash "$HANDOFF_SCRIPT" "$TARGET_REPO" watchdog "$BRIEF" 2>&1)"
+watchdog_exit_code=$?
+expect "with no timeout command the watchdog stops the run with exit 4" 4 "$watchdog_exit_code"
+expect "the watchdog leaves nothing holding the output open" yes "$([ $((SECONDS - watchdog_start_seconds)) -lt 10 ] && echo yes || echo no)"
+expect "the run says it fell back to a watchdog" yes "$(echo "$watchdog_output" | grep -q 'watchdog' && echo yes || echo no)"
+
+quick_start_seconds=$SECONDS
+HANDOFF_TIMEOUT_COMMANDS=none HANDOFF_TIMEOUT_SECONDS=60 PATH="$FAKE_BIN:$PATH" \
+    bash "$HANDOFF_SCRIPT" "$TARGET_REPO" watchdog-quick "$BRIEF" 2>&1 | cat > /dev/null
+expect "a run that ends before the watchdog leaves no sleep holding the output" yes "$([ $((SECONDS - quick_start_seconds)) -lt 15 ] && echo yes || echo no)"
+
+export FAKE_PIDS_FILE="$WORK_DIR/codex-pids"
+FAKE_CODEX_HANGS=1 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" interrupted "$BRIEF" >/dev/null 2>&1 &
+handoff_pid=$!
+for _ in $(seq 50); do [ -s "$FAKE_PIDS_FILE" ] && break; sleep 0.1; done
+kill -TERM "$handoff_pid"
+wait "$handoff_pid"
+expect "an interrupted handoff exits 4" 4 "$?"
+sleep 1
+surviving_pids=""
+for codex_process_pid in $(cat "$FAKE_PIDS_FILE"); do
+    kill -0 "$codex_process_pid" 2>/dev/null && surviving_pids="$surviving_pids $codex_process_pid"
+done
+expect "an interrupted handoff leaves no codex process behind" "" "$surviving_pids"
+unset FAKE_PIDS_FILE
+
+PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" ../escape "$BRIEF" >/dev/null 2>&1
+expect "a name with a path in it exits 2" 2 "$?"
+
+PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" page "$BRIEF" >/dev/null 2>&1
+expect "a name already used exits 2" 2 "$?"
+
+mkdir -p "$TARGET_REPO/sub"
+(cd "$TARGET_REPO/sub" && PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" . relative "$BRIEF" >/dev/null 2>&1)
+expect "a relative path inside the repo exits 0" 0 "$?"
+expect "the worktree sits beside the repo, not inside it" yes "$([ -d "$TARGET_REPO-handoff-relative" ] && [ ! -d "$TARGET_REPO/sub/.-handoff-relative" ] && echo yes || echo no)"
+
+PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$WORK_DIR/empty-bin" not-a-repo "$BRIEF" >/dev/null 2>&1
+expect "a folder that is not a repo exits 2" 2 "$?"
+
+bash "$HANDOFF_SCRIPT" "$TARGET_REPO" >/dev/null 2>&1
+expect "a bad call exits 2" 2 "$?"
+
+if [ "$FAILURE_COUNT" -gt 0 ]; then
+    printf "${RED}%d failed${NC}\n" "$FAILURE_COUNT"
+    exit 1
+fi
+printf "${GREEN}All passed${NC}\n"
