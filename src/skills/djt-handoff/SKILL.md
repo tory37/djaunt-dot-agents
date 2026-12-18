@@ -22,14 +22,14 @@ The routing table is `~/.agents/assets/model-routing.md`. Read it first. Hand of
    Run it as a background task (`run_in_background`), so Overseer shows it. Each step the model takes prints a `handoff HH:MM:SS` line on stderr: `run:`, `edit:`, `says:`, `turn done`. The same lines go to the `handoff-progress.log` the script names first. Read the task output to check on it. Never poll it in a loop.
 4. **Read the exit code.**
    - `0`: the script prints the worktree, the branch, and the model's summary file.
-   - `3` (the CLI is missing) or `4` (the model failed, timed out, or changed nothing): say so in one line, then do the job yourself in the normal flow. Never stop to ask. On `4`, read the summary file, then remove the worktree and its branch with `git worktree remove --force` and `git branch -D`.
+   - `3` (the CLI is missing or not set up) or `4` (the model failed, timed out, or changed nothing): say so in one line, then do the job yourself in the normal flow. Never stop to ask. On `4`, read the summary file, then remove the worktree and its branch with `git worktree remove --force` and `git branch -D`.
    - `2`: a bad call. Fix the arguments and run it again.
 5. **Review the draft** in the worktree: its uncommitted changes and any commits the model made. Read the whole diff. Run the lint and the tests. For visual work, render it and look at it. Fix what is wrong yourself. The outside model is not told your findings.
 6. **Land it.** Commit in the worktree with the repo's conventions, merge the branch into the feature branch, then remove the worktree and the branch.
 
 ## Rules
 
-- The model runs with the user's permissions and no approval prompts, like a Claude session. The worktree keeps its edits off the user's checkout. Never put secrets in a brief.
+- The model runs with the user's permissions and no approval prompts, like a Claude session. `~/.codex/config.toml` sets that up (setup.md step 3). The worktree keeps its edits off the user's checkout. Never put secrets in a brief.
 - One handoff per job. A second try goes only to fix a draft that missed the brief, with the new brief naming what missed.
 - `HANDOFF_MODEL`, `HANDOFF_EFFORT` and `HANDOFF_TIMEOUT_SECONDS` override the defaults for one run.
 - Tell the user which model built a change, in the final report.

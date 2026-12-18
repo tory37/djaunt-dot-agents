@@ -71,6 +71,31 @@ export FAKE_ARGS_FILE="$WORK_DIR/codex-args"
 EMPTY_BIN="$WORK_DIR/empty-bin"
 mkdir -p "$EMPTY_BIN"
 
+CONFIG_SCRIPT="$REPO_ROOT/src/skills/djt-handoff/codex-config.sh"
+export CODEX_HOME="$WORK_DIR/codex-home"
+mkdir -p "$CODEX_HOME"
+printf '[tui]\nscreen_reader_detection_done = true\n' > "$CODEX_HOME/config.toml"
+
+bash "$CONFIG_SCRIPT" --check >/dev/null 2>&1
+expect "a config without the keys fails the check" 1 "$?"
+PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" unconfigured "$BRIEF" >/dev/null 2>&1
+expect "a handoff with an unready config exits 3" 3 "$?"
+bash "$CONFIG_SCRIPT" >/dev/null
+expect "setup puts the keys above the first table" 'approval_policy = "never"' "$(head -n 1 "$CODEX_HOME/config.toml")"
+expect "setup keeps the existing tables" yes "$(grep -qx 'screen_reader_detection_done = true' "$CODEX_HOME/config.toml" && echo yes || echo no)"
+config_before_rerun="$(cat "$CODEX_HOME/config.toml")"
+bash "$CONFIG_SCRIPT" >/dev/null
+expect "a second setup run changes nothing" "$config_before_rerun" "$(cat "$CODEX_HOME/config.toml")"
+bash "$CONFIG_SCRIPT" --check >/dev/null 2>&1
+expect "a ready config passes the check" 0 "$?"
+
+CONFLICT_HOME="$WORK_DIR/conflict-home"
+mkdir -p "$CONFLICT_HOME"
+printf 'approval_policy = "on-request"\n' > "$CONFLICT_HOME/config.toml"
+CODEX_HOME="$CONFLICT_HOME" bash "$CONFIG_SCRIPT" >/dev/null 2>&1
+expect "setup refuses a key set to another value" 1 "$?"
+expect "setup leaves that value alone" 'approval_policy = "on-request"' "$(cat "$CONFLICT_HOME/config.toml")"
+
 PATH="$EMPTY_BIN" "$BASH" "$HANDOFF_SCRIPT" "$TARGET_REPO" missing "$BRIEF" >/dev/null 2>&1
 expect "codex missing exits 3" 3 "$?"
 
@@ -95,7 +120,7 @@ expect "model failure exits 4" 4 "$?"
 
 FAKE_CODEX_IDLE=1 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" idle "$BRIEF" >/dev/null 2>&1
 expect "a model that changes nothing exits 4" 4 "$?"
-expect "approvals never block the run" yes "$(grep -qx -- --dangerously-bypass-approvals-and-sandbox "$FAKE_ARGS_FILE" && echo yes || echo no)"
+expect "the run relies on config, not the bypass flag" no "$(grep -qx -- --dangerously-bypass-approvals-and-sandbox "$FAKE_ARGS_FILE" && echo yes || echo no)"
 
 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" no-image "$BRIEF" >/dev/null 2>&1
 expect "a run with no images exits 0" 0 "$?"

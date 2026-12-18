@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # handoff.sh — Hand a job to an outside model in its own git worktree.
 # Usage: handoff.sh <repo> <name> <brief-file> [image ...]
-# Exit 0: done, the work is on branch handoff/<name>. Exit 2: a bad call. Exit 3: the CLI is missing.
+# Exit 0: done, the work is on branch handoff/<name>. Exit 2: a bad call.
+# Exit 3: the CLI is missing, or its config still asks for approvals (see codex-config.sh).
 # Exit 4: the model failed, ran past HANDOFF_TIMEOUT_SECONDS, or changed nothing.
 
 set -uo pipefail
@@ -22,6 +23,10 @@ repo_argument="$1"; name="$2"; brief_file="$3"; shift 3
 
 if ! command -v codex >/dev/null 2>&1; then
     echo "handoff: codex is not installed" >&2
+    exit "$EXIT_CLI_MISSING"
+fi
+if ! bash "$(dirname "${BASH_SOURCE[0]}")/codex-config.sh" --check; then
+    echo "handoff: codex is not set up for unattended runs; run setup gpt" >&2
     exit "$EXIT_CLI_MISSING"
 fi
 if [[ ! "$name" =~ ^[A-Za-z0-9._-]+$ ]] || [[ "$name" == *..* ]]; then
@@ -89,8 +94,7 @@ echo "handoff: progress in $progress_file" >&2
 exec {codex_events_fd}> >(describe_codex_events | stamp_progress_lines)
 progress_writer_pid=$!
 
-${run_with_timeout[@]+"${run_with_timeout[@]}"} codex exec --json -m "$HANDOFF_MODEL" -C "$worktree" \
-    --dangerously-bypass-approvals-and-sandbox -c model_reasoning_effort="$HANDOFF_EFFORT" \
+${run_with_timeout[@]+"${run_with_timeout[@]}"} codex exec --json -m "$HANDOFF_MODEL" -C "$worktree" -c model_reasoning_effort="$HANDOFF_EFFORT" \
     ${image_args[@]+"${image_args[@]}"} -o "$result_file" - < "$brief_file" >&"$codex_events_fd" &
 codex_pid=$!
 # timeout passes TERM to its whole process group, and Git Bash ends a native child's Windows tree with it.
