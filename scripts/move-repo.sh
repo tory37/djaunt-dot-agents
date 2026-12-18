@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # move-repo.sh — Move a repo, or a folder of repos, and carry its agent state along.
-# Carries Claude Code memory and session history, repairs git worktrees, rebuilds uv venvs,
+# Carries Claude Code memory and session history, repairs git worktrees, rewrites venv paths,
 # renames ~/.claude.json project entries, and lists other files that still name the old path.
 # Dry run by default:  bash scripts/move-repo.sh <old-path> <new-path> [--apply]
 
@@ -106,11 +106,7 @@ VENV_LIST="$WORK_DIR/venvs"
 find "$OLD_PATH" -maxdepth 5 -name node_modules -prune -o -name pyvenv.cfg -print 2>/dev/null \
     | sed 's#/pyvenv\.cfg$##' > "$VENV_LIST"
 while IFS= read -r venv_dir; do
-    if [ -f "$(dirname "$venv_dir")/uv.lock" ] && [ "$(basename "$venv_dir")" = ".venv" ]; then
-        ok "Venv to rebuild with uv sync: $venv_dir"
-    else
-        warn "Venv to rebuild by hand: $venv_dir"
-    fi
+    ok "Venv paths to rewrite: $venv_dir"
 done < "$VENV_LIST"
 
 # ──────────────────────────────────────────────
@@ -166,13 +162,10 @@ fi
 
 while IFS= read -r venv_dir; do
     new_venv_dir="$(to_new_path "$venv_dir")"
-    project_dir="$(dirname "$new_venv_dir")"
-    if [ -f "$project_dir/uv.lock" ] && [ "$(basename "$new_venv_dir")" = ".venv" ] && command -v uv >/dev/null; then
-        rm -rf "$new_venv_dir"
-        (cd "$project_dir" && uv sync -q) && ok "Rebuilt $new_venv_dir"
-    else
-        warn "Rebuild by hand: $new_venv_dir"
-    fi
+    grep -rlIF "$OLD_PATH" "$new_venv_dir" 2>/dev/null | while IFS= read -r venv_file; do
+        sed -i.move-repo-bak "s#$OLD_PATH#$NEW_PATH#g" "$venv_file" && rm -f "$venv_file.move-repo-bak"
+    done
+    ok "Rewrote paths in $new_venv_dir"
 done < "$VENV_LIST"
 
 log "Done. Recheck any warnings above."
