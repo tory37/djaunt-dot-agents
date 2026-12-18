@@ -110,7 +110,7 @@ Before any branch, commit, PR, or GitHub comment, read `~/.agents/assets/git-con
 - Never modify production databases/infra without explicit user confirmation.
 - Never commit `.env` files, credentials, or secrets.
 - **This setup repo is public. Company-specific content never goes in it.** No employer, coworker, or customer names, internal service, ticket, or env names, field IDs, or company skills, agents, and examples. Write examples with generic names. Company material lives in `~/.agents/extensions/` or the company's own repo. Before any commit here, check the diff and untracked files for it.
-- **`$DJAUNT_SRC_DIR` holds every repo, work and personal.** `djaunt-dot-agents` and its companions sit at the top level: `$DJAUNT_SRC_DIR/<repo>`. Every other repo lives in a category folder: `$DJAUNT_SRC_DIR/<category>/<repo>`. Name category folders in kebab-case, such as `web-apps`. Put a new repo in the category that fits. Ask when none does. Always quote these paths: they can contain spaces. Never assume `~/src`. If the variable is unset, stop and ask Tory to set it.
+- **`$DJAUNT_SRC_DIR` holds `djaunt-dot-agents` and its companion repos, side by side.** Find them as `$DJAUNT_SRC_DIR/<repo>`. Other repos live in category folders beside it: `$DJAUNT_SRC_DIR/../<category>/<repo>`. Name category folders in kebab-case, such as `web-apps`. Put a new repo in the category that fits. Ask when none does. Always quote these paths: they can contain spaces. Never assume `~/src`. If the variable is unset, stop and ask Tory to set it.
 - When uncertain about scope, ask.
 
 ## Budgets
