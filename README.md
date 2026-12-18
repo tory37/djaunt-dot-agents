@@ -34,6 +34,7 @@ src/
 scripts/
   sync.sh          — The install/refresh script
   check-budget.sh  — Token budget check for AGENTS.md, each SKILL.md, and each AGENT.md (sync runs it)
+  move-repo.sh     — Moves a repo and carries its Claude memory, history, worktrees, and venvs (dry run by default)
 tools/             — One file per outside dependency. sync.sh reads these to install them.
 ```
 
@@ -140,7 +141,7 @@ Example: `~/.agents/extensions/work.md` might contain your company's coding stan
 
 ## Getting started on a new machine
 
-`DJAUNT_SRC_DIR` names the folder that holds this repo and its companions, side by side. It is required. Sync stops before it deploys anything when it is unset. Pick any folder on any drive. Other personal repos can live there too, or in category folders beside it, such as `Code/Apps` and `Code/Games` next to `Code/Djaunt Projects`.
+`DJAUNT_SRC_DIR` names the folder that holds this repo and its companions, side by side. It is required. Sync stops before it deploys anything when it is unset. Pick any folder on any drive. Other repos live in kebab-case category folders beside it, such as `src/web-apps` and `src/games` next to `src/djaunt-projects`. To move a repo into a category, run `scripts/move-repo.sh`. It carries the repo's agent state along.
 
 ```bash
 # 1. Set DJAUNT_SRC_DIR to any folder, then open a new terminal
