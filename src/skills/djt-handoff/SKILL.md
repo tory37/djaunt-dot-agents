@@ -19,6 +19,7 @@ The routing table is `~/.agents/assets/model-routing.md`. Read it first. Hand of
 3. **Run it** from Git Bash, in the background. It can take many minutes. Set `HANDOFF_MODEL` to the matched row's model:
    `HANDOFF_MODEL=<model> bash ~/.agents/skills/djt-handoff/handoff.sh <repo> <short-name> <brief-file> [image ...]`
    The name is letters, digits, `.`, `_` and `-`, new for each try.
+   Run it as a background task (`run_in_background`), so Overseer shows it. Each step the model takes prints a `handoff HH:MM:SS` line on stderr: `run:`, `edit:`, `says:`, `turn done`. The same lines go to the `handoff-progress.log` the script names first. Read the task output to check on it. Never poll it in a loop.
 4. **Read the exit code.**
    - `0`: the script prints the worktree, the branch, and the model's summary file.
    - `3` (the CLI is missing) or `4` (the model failed, timed out, or changed nothing): say so in one line, then do the job yourself in the normal flow. Never stop to ask. On `4`, read the summary file, then remove the worktree and its branch with `git worktree remove --force` and `git branch -D`.

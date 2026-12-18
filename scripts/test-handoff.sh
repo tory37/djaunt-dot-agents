@@ -52,8 +52,14 @@ while [ "$#" -gt 0 ]; do
     shift
 done
 cat > /dev/null
+echo '{"type":"thread.started","thread_id":"fake"}'
+echo '{"type":"turn.started"}'
+echo '{"type":"item.started","item":{"id":"item_0","type":"command_execution","command":"ls\n-la","status":"in_progress"}}'
 echo "<html></html>" > "$worktree/page.html"
+echo '{"type":"item.completed","item":{"id":"item_1","type":"file_change","changes":[{"path":"page.html","kind":"add"}],"status":"completed"}}'
 echo "Built page.html" > "$result"
+echo '{"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"Built page.html","phase":"final_answer"}}'
+echo '{"type":"turn.completed","usage":{}}'
 if [ "${FAKE_CODEX_COMMITS:-}" = 1 ]; then
     git -C "$worktree" add page.html
     git -C "$worktree" -c user.name=test -c user.email=test@example.com commit -q -m "Add page"
@@ -77,6 +83,12 @@ summary_path="$(sed -n 's/^result: //p' "$WORK_DIR/out")"
 expect "the summary is kept in the worktree's git folder" "Built page.html" "$(cat "$summary_path" 2>/dev/null)"
 expect "the model works in the worktree" "$(sed -n 's/^worktree: //p' "$WORK_DIR/out")" "$(grep -A1 -x -- -C "$FAKE_ARGS_FILE" | tail -n 1)"
 expect "the image is passed" ref.png "$(grep -A1 -x -- -i "$FAKE_ARGS_FILE" | tail -n 1)"
+expect "codex is asked for JSON events" yes "$(grep -qx -- --json "$FAKE_ARGS_FILE" && echo yes || echo no)"
+expect "stdout holds only the three report lines" 3 "$(wc -l < "$WORK_DIR/out" | tr -d ' ')"
+progress_log="$(dirname "$summary_path")/handoff-progress.log"
+expect "progress shows the shell command on one line" yes "$(grep -q 'run: ls -la$' "$progress_log" && echo yes || echo no)"
+expect "progress shows the file edit" yes "$(grep -q 'edit: page.html$' "$progress_log" && echo yes || echo no)"
+expect "progress shows the end of the turn" yes "$(tail -n 1 "$progress_log" | grep -q 'turn done$' && echo yes || echo no)"
 
 FAKE_CODEX_FAILS=1 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" broken "$BRIEF" >/dev/null 2>&1
 expect "model failure exits 4" 4 "$?"

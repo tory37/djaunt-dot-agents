@@ -52,24 +52,58 @@ image_args=()
 for image in "$@"; do
     image_args+=(-i "$image")
 done
-result_file="$(git -C "$worktree" rev-parse --absolute-git-dir)/handoff-result.md"
+worktree_git_dir="$(git -C "$worktree" rev-parse --absolute-git-dir)"
+result_file="$worktree_git_dir/handoff-result.md"
+progress_file="$worktree_git_dir/handoff-progress.log"
 
 run_with_timeout=()
 if command -v timeout >/dev/null 2>&1; then
     run_with_timeout=(timeout "$HANDOFF_TIMEOUT_SECONDS")
 fi
 
-${run_with_timeout[@]+"${run_with_timeout[@]}"} codex exec -m "$HANDOFF_MODEL" -C "$worktree" \
+describe_codex_events() {
+    if ! command -v jq >/dev/null 2>&1; then
+        sed -un 's/^{"type":"\([a-z._]*\)".*/\1/p'
+        return
+    fi
+    jq -r --unbuffered '
+        def short: tostring | gsub("\\s+"; " ") | .[0:120];
+        if .type == "turn.started" then "turn started"
+        elif .type == "item.started" and .item.type == "command_execution" then "run: \(.item.command | short)"
+        elif .type == "item.completed" and .item.type == "file_change" then "edit: \([.item.changes[].path] | join(", ") | short)"
+        elif .type == "item.completed" and .item.type == "agent_message" then "says: \(.item.text | short)"
+        elif .type == "turn.completed" then "turn done"
+        elif .type == "turn.failed" then "turn failed: \(.error.message | short)"
+        elif .type == "error" then "error: \(.message | short)"
+        else empty end' 2>/dev/null
+}
+
+stamp_progress_lines() {
+    local line
+    while IFS= read -r line; do
+        printf 'handoff %s %s\n' "$(date +%H:%M:%S)" "$line"
+    done | tee -a "$progress_file" >&2
+}
+
+echo "handoff: progress in $progress_file" >&2
+exec {codex_events_fd}> >(describe_codex_events | stamp_progress_lines)
+progress_writer_pid=$!
+
+${run_with_timeout[@]+"${run_with_timeout[@]}"} codex exec --json -m "$HANDOFF_MODEL" -C "$worktree" \
     --dangerously-bypass-approvals-and-sandbox -c model_reasoning_effort="$HANDOFF_EFFORT" \
-    ${image_args[@]+"${image_args[@]}"} -o "$result_file" - < "$brief_file" >&2 &
+    ${image_args[@]+"${image_args[@]}"} -o "$result_file" - < "$brief_file" >&"$codex_events_fd" &
 codex_pid=$!
 # timeout passes TERM to its whole process group, and Git Bash ends a native child's Windows tree with it.
 trap 'kill -TERM "$codex_pid" 2>/dev/null; echo "handoff: interrupted; worktree kept at $worktree" >&2; exit "$EXIT_MODEL_FAILED"' INT TERM
-if ! wait "$codex_pid"; then
+wait "$codex_pid"
+codex_exit_code=$?
+trap - INT TERM
+exec {codex_events_fd}>&-
+wait "$progress_writer_pid" 2>/dev/null
+if [ "$codex_exit_code" -ne 0 ]; then
     echo "handoff: $HANDOFF_MODEL failed or timed out; worktree kept at $worktree" >&2
     exit "$EXIT_MODEL_FAILED"
 fi
-trap - INT TERM
 has_uncommitted_changes="$(git -C "$worktree" status --porcelain)"
 if [ -z "$has_uncommitted_changes" ] && [ "$(git -C "$worktree" rev-parse HEAD)" = "$start_commit" ]; then
     echo "handoff: $HANDOFF_MODEL changed nothing; see $result_file" >&2
