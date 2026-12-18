@@ -597,10 +597,17 @@ has_unsaved_work() {
     [ -n "$(git -C "$1" rev-list "$2..HEAD")" ]
 }
 
+# move_aside <dir> <reason> — renames <dir> to <dir>.<reason>-<timestamp> so nothing in it is lost. Prints the new path.
+move_aside() {
+    local aside_dir="$1.$2-$(date +%Y%m%d-%H%M%S)"
+    mv "$1" "$aside_dir" || { warn "Could not move $1 aside"; return 1; }
+    printf '%s' "$aside_dir"
+}
+
 # sync_worktree_tool <file> <name> <owner/name> <dir> — kind: worktree. Sets DJAUNT_REPO_DIR.
 # The worktree stays detached at origin/main, so it never holds the main branch its parent clone may have checked out.
 sync_worktree_tool() {
-    local file="$1" name="$2" repo="$3" worktree_dir="$4" parent_name parent_dir
+    local file="$1" name="$2" repo="$3" worktree_dir="$4" parent_name parent_dir aside_dir
     parent_name="$(tool_field "$file" worktree-of)"
     [ -n "$parent_name" ] || { warn "$name needs worktree-of — skipping"; return 1; }
     ensure_djaunt_repo "$repo" "$DJAUNT_SRC_DIR/$parent_name" || return 1
@@ -615,8 +622,14 @@ sync_worktree_tool() {
             DJAUNT_REPO_DIR="$worktree_dir"
             return 0
         fi
-        rm -rf "$worktree_dir"
-        ok "Removed the separate $name clone (nothing unpushed) to replace it with a worktree"
+        aside_dir="$(move_aside "$worktree_dir" old-clone)" || return 1
+        ok "Moved the separate $name clone to $aside_dir to replace it with a worktree. Delete it once you are sure."
+    fi
+
+    # A recloned parent leaves the worktree pointing at a gitdir that no longer exists.
+    if [ -f "$worktree_dir/.git" ] && ! git -C "$worktree_dir" rev-parse --git-dir >/dev/null 2>&1; then
+        aside_dir="$(move_aside "$worktree_dir" orphaned)" || return 1
+        warn "$name lost its link to $parent_name. Moved it to $aside_dir; copy any ledger edits from there, then delete it."
     fi
 
     if [ -f "$worktree_dir/.git" ]; then
@@ -627,7 +640,7 @@ sync_worktree_tool() {
         else
             warn "$name could not move to origin/main — using it as is"
         fi
-    elif [ -e "$worktree_dir" ]; then
+    elif [ -e "$worktree_dir" ] && [ -n "$(ls -A "$worktree_dir")" ]; then
         warn "$worktree_dir exists but is not a git checkout — skipping $name"
         return 1
     else
