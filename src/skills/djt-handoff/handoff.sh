@@ -110,12 +110,13 @@ ${run_with_timeout[@]+"${run_with_timeout[@]}"} codex exec --json -m "$HANDOFF_M
 codex_pid=$!
 if [ "${#run_with_timeout[@]}" -eq 0 ]; then
     echo "handoff: no timeout command; a watchdog stops codex after $HANDOFF_TIMEOUT_SECONDS s but may miss its children. Install coreutils for gtimeout." >&2
-    # The watchdog drops every inherited fd and kills its own sleep, so nothing outlives the script holding a pipe.
+    # The watchdog drops stdio and fd 3 and kills its own sleep, so nothing outlives the script holding a pipe.
     (
         exec 3>&- </dev/null >/dev/null 2>&1
+        sleep_pid=""
+        trap '[ -n "$sleep_pid" ] && kill "$sleep_pid" 2>/dev/null; exit 0' TERM
         sleep "$HANDOFF_TIMEOUT_SECONDS" &
         sleep_pid=$!
-        trap 'kill "$sleep_pid" 2>/dev/null; exit 0' TERM
         wait "$sleep_pid"
         touch "$watchdog_fired_marker"
         kill -TERM "$codex_pid" 2>/dev/null
