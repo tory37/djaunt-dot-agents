@@ -27,10 +27,10 @@ yes_if() { "$@" && echo yes || echo no; }
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
-# run_sync <home> — sync into <home> with no companion tools; output goes to <home>/sync.log
+# run_sync <home> [sync script] — sync into <home> with no companion tools; output goes to <home>/sync.log
 run_sync() {
     HOME="$1" DJAUNT_SRC_DIR="$WORK_DIR/src" DJAUNT_SYNC_SKIP_TOOLS=1 \
-        bash "$SYNC_SCRIPT" > "$1/sync.log" 2>&1
+        bash "${2:-$SYNC_SCRIPT}" > "$1/sync.log" 2>&1
 }
 
 # starts_with_header <file> <ai> — the file opens with the AI's whole identity header
@@ -107,6 +107,40 @@ mkdir -p "$FOREIGN_HOME/.gemini/config/agents"
 printf 'my own runner\n' > "$FOREIGN_HOME/.gemini/config/agents/djt-runner.md"
 run_sync "$FOREIGN_HOME"
 expect "sync never overwrites a same-named agent it did not write" "my own runner" "$(cat "$FOREIGN_HOME/.gemini/config/agents/djt-runner.md")"
+
+SEEDED_HOME="$WORK_DIR/seeded-home"
+SEEDED_CODEX_MD="$SEEDED_HOME/.codex/AGENTS.md"
+mkdir -p "$SEEDED_HOME/.codex"
+printf 'my own codex rules\n' > "$SEEDED_CODEX_MD"
+codex_backups() { find "$SEEDED_HOME/.codex" -maxdepth 1 -name 'AGENTS.md.pre-djaunt-*.bak'; }
+run_sync "$SEEDED_HOME"
+seeded_backup="$(codex_backups | head -n 1)"
+expect "sync backs up a Codex AGENTS.md it did not write" 1 "$(codex_backups | wc -l | tr -d ' ')"
+expect "the backup holds the user's text" "my own codex rules" "$(cat "$seeded_backup" 2>/dev/null)"
+expect "sync warns with the backup path" yes "$(yes_if grep -qF "$seeded_backup" "$SEEDED_HOME/sync.log")"
+expect "sync writes the Codex AGENTS.md after the backup" yes "$(yes_if starts_with_header "$SEEDED_CODEX_MD" codex)"
+cp "$SEEDED_CODEX_MD" "$WORK_DIR/codex-agents-first-sync.md"
+run_sync "$SEEDED_HOME"
+expect "a second sync makes no second backup" 1 "$(codex_backups | wc -l | tr -d ' ')"
+expect "a second sync writes the same bytes" yes "$(yes_if cmp -s "$WORK_DIR/codex-agents-first-sync.md" "$SEEDED_CODEX_MD")"
+
+# Extensions: a repo copy whose AGENTS.md holds the placeholder that sync replaces with imports.
+EXTENSION_REPO="$WORK_DIR/extension-repo"
+mkdir -p "$EXTENSION_REPO/tools"
+cp -R "$REPO_ROOT/src" "$REPO_ROOT/scripts" "$EXTENSION_REPO/"
+printf '\nPROJECT_EXTENSIONS_PLACEHOLDER\n' >> "$EXTENSION_REPO/src/AGENTS.md"
+EXTENSION_HOME="$WORK_DIR/extension-home"
+EXTENSION_FILE="$EXTENSION_HOME/.agents/extensions/team.md"
+EXTENSION_RULE="Extension rule: use the blue widget."
+mkdir -p "$EXTENSION_HOME/.claude" "$EXTENSION_HOME/.codex" "$EXTENSION_HOME/.gemini" "$(dirname "$EXTENSION_FILE")"
+printf '%s' "$EXTENSION_RULE" > "$EXTENSION_FILE"
+run_sync "$EXTENSION_HOME" "$EXTENSION_REPO/scripts/sync.sh"
+expect "sync with an extension exits 0" 0 "$?"
+expect "Claude imports the extension with @" 1 "$(grep -c -x -F "@$EXTENSION_FILE" "$EXTENSION_HOME/.claude/CLAUDE.md")"
+for inlined_file in "$EXTENSION_HOME/.codex/AGENTS.md" "$EXTENSION_HOME/.gemini/GEMINI.md"; do
+    expect "$(basename "$inlined_file") inlines the extension text" 1 "$(grep -c -x -F "$EXTENSION_RULE" "$inlined_file")"
+    expect "$(basename "$inlined_file") holds no @ import" 0 "$(grep -c -F "@$EXTENSION_FILE" "$inlined_file")"
+done
 
 CLAUDE_ONLY_HOME="$WORK_DIR/claude-only-home"
 mkdir -p "$CLAUDE_ONLY_HOME/.claude"

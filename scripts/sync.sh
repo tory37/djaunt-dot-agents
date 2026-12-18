@@ -128,6 +128,25 @@ link_dir() {
     fi
 }
 
+# inline_extension_imports — copy stdin to stdout with each "@<extension file>" line replaced by that file's text.
+# Only Claude follows @ imports.
+inline_extension_imports() {
+    local line extension_file
+    while IFS= read -r line || [ -n "$line" ]; do
+        extension_file="${line#@}"
+        case "$line" in
+            "@$AGENTS_DIR/extensions/"*.md)
+                if [ -f "$extension_file" ]; then
+                    cat "$extension_file"
+                    [ -z "$(tail -c 1 "$extension_file")" ] || printf '\n'
+                    continue
+                fi
+                ;;
+        esac
+        printf '%s\n' "$line"
+    done
+}
+
 # write_instructions <ai> <dest> — the AI's identity header from src/assets/ai-identity/, then ~/.agents/AGENTS.md
 write_instructions() {
     local ai="$1" dest="$2"
@@ -136,8 +155,37 @@ write_instructions() {
     {
         cat "$REPO_ROOT/src/assets/ai-identity/$ai.md"
         printf '\n---\n\n'
-        cat "$AGENTS_DIR/AGENTS.md"
+        if [ "$ai" = claude ]; then
+            cat "$AGENTS_DIR/AGENTS.md"
+        else
+            inline_extension_imports < "$AGENTS_DIR/AGENTS.md"
+        fi
     } > "$dest"
+}
+
+INSTRUCTIONS_WRITTEN_LIST="$AGENTS_DIR/instructions-written.txt"
+
+# is_owned_instructions <dest> — true when sync wrote <dest>, or <dest> is a link into ~/.agents left by an older sync
+is_owned_instructions() {
+    local dest="$1"
+    if [ -L "$dest" ]; then
+        case "$(readlink "$dest")" in
+            "$AGENTS_DIR/"*) return 0 ;;
+        esac
+    fi
+    grep -qxF "$dest" "$INSTRUCTIONS_WRITTEN_LIST" 2>/dev/null
+}
+
+# write_owned_instructions <ai> <dest> — write_instructions, after moving aside a <dest> that sync did not write
+write_owned_instructions() {
+    local ai="$1" dest="$2" backup
+    if { [ -e "$dest" ] || [ -L "$dest" ]; } && ! is_owned_instructions "$dest"; then
+        backup="$dest.pre-djaunt-$(date +%Y%m%d-%H%M%S).bak"
+        mv "$dest" "$backup"
+        warn "$dest was not written by sync — moved it to $backup"
+    fi
+    write_instructions "$ai" "$dest"
+    grep -qxF "$dest" "$INSTRUCTIONS_WRITTEN_LIST" 2>/dev/null || printf '%s\n' "$dest" >> "$INSTRUCTIONS_WRITTEN_LIST"
 }
 
 # ──────────────────────────────────────────────
@@ -198,6 +246,9 @@ antigravity_tools_for() {
         echo "read_file, edit_file, write_file, run_command, manage_task, search_web"
         return
     fi
+    # Drop argument patterns such as Bash(git *): their spaces and globs would split or expand.
+    claude_tools="$(printf '%s' "$claude_tools" | sed 's/([^)]*)//g')"
+    set -f
     for claude_tool in ${claude_tools//,/ }; do
         case "$claude_tool" in
             Read|Glob|Grep)     mapped_tools="$mapped_tools read_file" ;;
@@ -207,6 +258,11 @@ antigravity_tools_for() {
             WebSearch|WebFetch) mapped_tools="$mapped_tools search_web" ;;
         esac
     done
+    set +f
+    if [ -z "$mapped_tools" ]; then
+        warn "no agy tool matches \"$1\" — the agent gets no tools" >&2
+        return
+    fi
     printf '%s\n' $mapped_tools | awk '!seen[$0]++' | paste -sd, - | sed 's/,/, /g'
 }
 
@@ -479,7 +535,7 @@ fi
 if [ -d "$HOME/.codex" ]; then
     log "~/.codex detected — configuring for Codex …"
 
-    write_instructions codex "$HOME/.codex/AGENTS.md"
+    write_owned_instructions codex "$HOME/.codex/AGENTS.md"
     ok "Wrote the Codex header + ~/.agents/AGENTS.md → ~/.codex/AGENTS.md"
 
     sync_generated_agents "$HOME/.codex/agents" toml "$AGENTS_DIR/codex-agents-generated.txt" render_codex_agent
