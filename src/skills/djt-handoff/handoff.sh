@@ -100,14 +100,22 @@ echo "handoff: progress in $progress_file" >&2
 # Fd 3 carries Codex's events. A fixed fd and a done marker, not {var}> or a wait on the writer: macOS ships bash 3.2.
 exec 3> >(describe_codex_events | stamp_progress_lines; touch "$progress_done_marker")
 
+codex_pid=""
+watchdog_pid=""
+# timeout passes TERM to its whole process group, and Git Bash ends a native child's Windows tree with it.
+trap '[ -n "$watchdog_pid" ] && kill "$watchdog_pid" 2>/dev/null; [ -n "$codex_pid" ] && kill -TERM "$codex_pid" 2>/dev/null; echo "handoff: interrupted; worktree kept at $worktree" >&2; exit "$EXIT_MODEL_FAILED"' INT TERM
 ${run_with_timeout[@]+"${run_with_timeout[@]}"} codex exec --json -m "$HANDOFF_MODEL" -C "$worktree" -c model_reasoning_effort="$HANDOFF_EFFORT" \
     ${image_args[@]+"${image_args[@]}"} -o "$result_file" - < "$brief_file" >&3 &
 codex_pid=$!
-# timeout passes TERM to its whole process group, and Git Bash ends a native child's Windows tree with it.
-trap 'kill -TERM "$codex_pid" 2>/dev/null; echo "handoff: interrupted; worktree kept at $worktree" >&2; exit "$EXIT_MODEL_FAILED"' INT TERM
+if [ "${#run_with_timeout[@]}" -eq 0 ]; then
+    echo "handoff: no timeout command; a watchdog stops codex after $HANDOFF_TIMEOUT_SECONDS s but may miss its children. Install coreutils for gtimeout." >&2
+    ( sleep "$HANDOFF_TIMEOUT_SECONDS"; kill -TERM "$codex_pid" 2>/dev/null ) &
+    watchdog_pid=$!
+fi
 wait "$codex_pid"
 codex_exit_code=$?
 trap - INT TERM
+[ -n "$watchdog_pid" ] && kill "$watchdog_pid" 2>/dev/null
 exec 3>&-
 for _ in $(seq 50); do
     [ -f "$progress_done_marker" ] && break

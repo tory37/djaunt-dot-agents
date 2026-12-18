@@ -6,7 +6,7 @@ Run when the user says "setup gpt" or "set up codex". Every step checks first an
 2. **Sign in.** Check: `codex login status`. If it is not signed in, ask the user to type `! codex login`. It opens a browser. Use the ChatGPT account that has the paid plan.
 3. **Allow unattended runs.** `bash ~/.agents/skills/djt-handoff/codex-config.sh`. It adds `approval_policy = "never"` and `sandbox_mode = "danger-full-access"` to `~/.codex/config.toml` when they are missing, and never changes a key already set.
    - This also applies to Codex sessions the user starts by hand. They run like a Claude session with no permission prompts.
-   - Exit 1: a key holds another value. Show the user the line, and change it only on their yes.
+   - Exit 1: a key holds another value, a top-level `profile` is selected, or the file could not be written. The message names which. Show the user that line, and change it only on their yes.
 4. **Skip the tests if they passed before.** If `~/.codex/djt-setup-passed` names the version `codex --version` prints, go to step 8.
 5. **Smoke test the cheapest model.** From a scratch folder:
    `codex exec --skip-git-repo-check -m gpt-6-luna -c model_reasoning_effort=low "Reply with exactly: OK" < /dev/null`

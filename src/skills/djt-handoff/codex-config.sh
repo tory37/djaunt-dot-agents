@@ -15,15 +15,17 @@ REQUIRED_SETTINGS=(
 top_level_value() {
     local key="$1"
     [ -f "$CONFIG_FILE" ] || return 0
+    # Prints "=<value>", so a key set to "" still reads as present. [ \t\r], not [[:space:]]: old mawk lacks classes.
     awk -v key="$key" '
-        /^[[:space:]]*\[/ { exit }
+        NR == 1 { sub(/^\357\273\277/, "") }
+        /^[ \t\r]*\[/ { exit }
         {
             line = $0
-            sub(/[[:space:]]*#.*$/, "", line)
-            if (match(line, "^[[:space:]]*[\"'\'']?" key "[\"'\'']?[[:space:]]*=")) {
+            sub(/[ \t\r]*#.*$/, "", line)
+            if (match(line, "^[ \t]*[\"'\'']?" key "[\"'\'']?[ \t]*=")) {
                 value = substr(line, RLENGTH + 1)
-                gsub(/^[[:space:]"'\'']+|[[:space:]"'\'']+$/, "", value)
-                print value
+                gsub(/^[ \t\r"'\'']+|[ \t\r"'\'']+$/, "", value)
+                print "=" value
                 exit
             }
         }' "$CONFIG_FILE"
@@ -34,7 +36,7 @@ is_check_only=no
 
 selected_profile="$(top_level_value profile)"
 if [ -n "$selected_profile" ]; then
-    echo "codex-config: $CONFIG_FILE selects profile $selected_profile, which can override these keys. Check it by hand." >&2
+    echo "codex-config: $CONFIG_FILE selects profile ${selected_profile#=}, which can override these keys. Check it by hand." >&2
     exit 1
 fi
 
@@ -43,8 +45,9 @@ has_conflict=no
 for setting in "${REQUIRED_SETTINGS[@]}"; do
     key="${setting%%=*}"
     wanted_value="${setting#*=}"
-    current_value="$(top_level_value "$key")"
-    if [ -z "$current_value" ]; then
+    found_setting="$(top_level_value "$key")"
+    current_value="${found_setting#=}"
+    if [ -z "$found_setting" ]; then
         missing_lines+=("$key = \"$wanted_value\"")
     elif [ "$current_value" != "$wanted_value" ]; then
         echo "codex-config: $key is \"$current_value\" in $CONFIG_FILE; handoffs need \"$wanted_value\". Left as is." >&2

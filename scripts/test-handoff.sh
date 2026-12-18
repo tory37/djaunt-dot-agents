@@ -109,6 +109,19 @@ printf '"approval_policy" = '"'never'"'\nsandbox_mode = "danger-full-access"  # 
 CODEX_HOME="$QUOTED_HOME" bash "$CONFIG_SCRIPT" --check >/dev/null 2>&1
 expect "quoted keys and values count as set" 0 "$?"
 
+EMPTY_VALUE_HOME="$WORK_DIR/empty-value-home"
+mkdir -p "$EMPTY_VALUE_HOME"
+printf 'approval_policy = ""\n' > "$EMPTY_VALUE_HOME/config.toml"
+CODEX_HOME="$EMPTY_VALUE_HOME" bash "$CONFIG_SCRIPT" >/dev/null 2>&1
+expect "setup refuses a key set to an empty value" 1 "$?"
+expect "setup adds no second copy of that key" 1 "$(grep -c approval_policy "$EMPTY_VALUE_HOME/config.toml")"
+
+BOM_HOME="$WORK_DIR/bom-home"
+mkdir -p "$BOM_HOME"
+printf '\357\273\277approval_policy = "never"\nsandbox_mode = "danger-full-access"\n' > "$BOM_HOME/config.toml"
+CODEX_HOME="$BOM_HOME" bash "$CONFIG_SCRIPT" --check >/dev/null 2>&1
+expect "a config that starts with a BOM still passes the check" 0 "$?"
+
 PROFILE_HOME="$WORK_DIR/profile-home"
 mkdir -p "$PROFILE_HOME"
 printf 'profile = "careful"\napproval_policy = "never"\nsandbox_mode = "danger-full-access"\n' > "$PROFILE_HOME/config.toml"
@@ -147,8 +160,10 @@ expect "a run with no images exits 0" 0 "$?"
 FAKE_CODEX_COMMITS=1 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" committed "$BRIEF" >/dev/null 2>&1
 expect "a model that commits its work exits 0" 0 "$?"
 
+hung_start_seconds=$SECONDS
 FAKE_CODEX_HANGS=1 HANDOFF_TIMEOUT_SECONDS=2 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" hung "$BRIEF" >/dev/null 2>&1
 expect "a model that runs past the timeout exits 4" 4 "$?"
+expect "the timeout stops the run early" yes "$([ $((SECONDS - hung_start_seconds)) -lt 20 ] && echo yes || echo no)"
 
 export FAKE_PIDS_FILE="$WORK_DIR/codex-pids"
 FAKE_CODEX_HANGS=1 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" interrupted "$BRIEF" >/dev/null 2>&1 &
