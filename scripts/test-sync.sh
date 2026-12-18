@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# test-sync.sh — Run scripts/sync.sh against a temp HOME and check what it writes for Claude, Codex, and Antigravity.
+# Usage: bash scripts/test-sync.sh   (set TMPDIR to choose where the temp HOME goes)
+# Exit 1 if any assertion fails.
+
+set -uo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SYNC_SCRIPT="$REPO_ROOT/scripts/sync.sh"
+IDENTITY_DIR="$REPO_ROOT/src/assets/ai-identity"
+
+RED='\033[0;31m'; GREEN='\033[0;32m'; NC='\033[0m'
+FAILURE_COUNT=0
+
+expect() {
+    local description="$1" expected="$2" actual="$3"
+    if [ "$expected" = "$actual" ]; then
+        printf "${GREEN}PASS${NC}  %s\n" "$description"
+    else
+        printf "${RED}FAIL${NC}  %s (expected %s, got %s)\n" "$description" "$expected" "$actual"
+        ((++FAILURE_COUNT))
+    fi
+}
+
+yes_if() { "$@" && echo yes || echo no; }
+
+WORK_DIR="$(mktemp -d)"
+trap 'rm -rf "$WORK_DIR"' EXIT
+
+# run_sync <home> — sync into <home> with no companion tools; output goes to <home>/sync.log
+run_sync() {
+    HOME="$1" DJAUNT_SRC_DIR="$WORK_DIR/src" DJAUNT_SYNC_SKIP_TOOLS=1 \
+        bash "$SYNC_SCRIPT" > "$1/sync.log" 2>&1
+}
+
+# starts_with_header <file> <ai> — the file opens with the AI's whole identity header
+starts_with_header() {
+    [ "$(head -n "$(wc -l < "$IDENTITY_DIR/$2.md")" "$1")" = "$(cat "$IDENTITY_DIR/$2.md")" ]
+}
+
+# ends_with_shared_rules <file> <home> — the file ends with the whole ~/.agents/AGENTS.md
+ends_with_shared_rules() {
+    local shared_rules="$2/.agents/AGENTS.md"
+    [ -s "$shared_rules" ] && [ "$(tail -n "$(wc -l < "$shared_rules")" "$1")" = "$(cat "$shared_rules")" ]
+}
+
+FULL_HOME="$WORK_DIR/full-home"
+mkdir -p "$FULL_HOME/.claude" "$FULL_HOME/.codex" "$FULL_HOME/.gemini"
+run_sync "$FULL_HOME"
+expect "sync exits 0" 0 "$?"
+
+CLAUDE_MD="$FULL_HOME/.claude/CLAUDE.md"
+CODEX_MD="$FULL_HOME/.codex/AGENTS.md"
+GEMINI_MD="$FULL_HOME/.gemini/GEMINI.md"
+expect "CLAUDE.md starts with the Claude header" yes "$(yes_if starts_with_header "$CLAUDE_MD" claude)"
+expect "CLAUDE.md holds the shared rules" yes "$(yes_if ends_with_shared_rules "$CLAUDE_MD" "$FULL_HOME")"
+expect "Codex AGENTS.md starts with the Codex header" yes "$(yes_if starts_with_header "$CODEX_MD" codex)"
+expect "Codex AGENTS.md holds the shared rules" yes "$(yes_if ends_with_shared_rules "$CODEX_MD" "$FULL_HOME")"
+expect "GEMINI.md starts with the Antigravity header" yes "$(yes_if starts_with_header "$GEMINI_MD" antigravity)"
+expect "GEMINI.md holds the shared rules" yes "$(yes_if ends_with_shared_rules "$GEMINI_MD" "$FULL_HOME")"
+
+expect "GEMINI.md inlines no skills" 0 "$(grep -c -E '^(# SKILLS|## Skill: )' "$GEMINI_MD")"
+some_skill_line="$(grep -m 1 -E '^[A-Z].{40,}' "$REPO_ROOT/src/skills/djt-work/SKILL.md")"
+expect "GEMINI.md holds no skill body" 0 "$(grep -c -x -F -- "$some_skill_line" "$GEMINI_MD")"
+expect "Codex gets no skill links" no "$(yes_if test -e "$FULL_HOME/.codex/skills")"
+
+agent_count="$(find "$REPO_ROOT/src/agents" -mindepth 2 -maxdepth 2 -name AGENT.md | wc -l | tr -d ' ')"
+expect "one Codex TOML per agent" "$agent_count" "$(find "$FULL_HOME/.codex/agents" -name '*.toml' | wc -l | tr -d ' ')"
+expect "one Antigravity agent per agent" "$agent_count" "$(find "$FULL_HOME/.gemini/config/agents" -name '*.md' | wc -l | tr -d ' ')"
+
+RUNNER_TOML="$FULL_HOME/.codex/agents/djt-runner.toml"
+REVIEWER_TOML="$FULL_HOME/.codex/agents/djt-code-reviewer.toml"
+expect "the Codex agent keeps its name" 'name = "djt-runner"' "$(head -n 1 "$RUNNER_TOML")"
+expect "a sonnet agent runs on the cheap Codex model" 'model = "gpt-6-luna"' "$(grep '^model = ' "$RUNNER_TOML")"
+expect "an agent with no model inherits the Codex session's" 0 "$(grep -c '^model = ' "$REVIEWER_TOML")"
+expect "the Codex agent carries its instructions" yes "$(yes_if grep -q "^developer_instructions = '''" "$REVIEWER_TOML")"
+expect "the Codex description is one TOML string" yes "$(yes_if grep -q '^description = ".*"$' "$REVIEWER_TOML")"
+
+RUNNER_AGY="$FULL_HOME/.gemini/config/agents/djt-runner.md"
+REVIEWER_AGY="$FULL_HOME/.gemini/config/agents/djt-code-reviewer.md"
+expect "the Antigravity agent opens with frontmatter" "---" "$(head -n 1 "$REVIEWER_AGY")"
+expect "the Antigravity agent inherits the model" "model: inherit" "$(grep '^model:' "$RUNNER_AGY")"
+expect "Claude tools map to agy tools" "tools: [read_file, run_command, manage_task]" "$(grep '^tools:' "$REVIEWER_AGY")"
+expect "an agent with no tools gets every agy tool" \
+    "tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]" "$(grep '^tools:' "$RUNNER_AGY")"
+expect "the Antigravity agent stays a subagent" yes "$(yes_if grep -qx 'subagent: true' "$REVIEWER_AGY")"
+
+printf 'name = "mine"\n' > "$FULL_HOME/.codex/agents/mine.toml"
+printf 'djt-gone.toml\n' >> "$FULL_HOME/.agents/codex-agents-generated.txt"
+printf 'old\n' > "$FULL_HOME/.codex/agents/djt-gone.toml"
+run_sync "$FULL_HOME"
+expect "a second sync exits 0" 0 "$?"
+expect "sync removes an agent it wrote whose source is gone" no "$(yes_if test -e "$FULL_HOME/.codex/agents/djt-gone.toml")"
+expect "sync leaves an agent it did not write" 'name = "mine"' "$(cat "$FULL_HOME/.codex/agents/mine.toml")"
+
+FOREIGN_HOME="$WORK_DIR/foreign-home"
+mkdir -p "$FOREIGN_HOME/.gemini/config/agents"
+printf 'my own runner\n' > "$FOREIGN_HOME/.gemini/config/agents/djt-runner.md"
+run_sync "$FOREIGN_HOME"
+expect "sync never overwrites a same-named agent it did not write" "my own runner" "$(cat "$FOREIGN_HOME/.gemini/config/agents/djt-runner.md")"
+
+CLAUDE_ONLY_HOME="$WORK_DIR/claude-only-home"
+mkdir -p "$CLAUDE_ONLY_HOME/.claude"
+run_sync "$CLAUDE_ONLY_HOME"
+expect "sync with only ~/.claude exits 0" 0 "$?"
+expect "no ~/.codex means nothing written there" no "$(yes_if test -e "$CLAUDE_ONLY_HOME/.codex")"
+expect "no ~/.gemini means nothing written there" no "$(yes_if test -e "$CLAUDE_ONLY_HOME/.gemini")"
+
+if [ "$FAILURE_COUNT" -gt 0 ]; then
+    printf "${RED}%d failed${NC}\n" "$FAILURE_COUNT"
+    exit 1
+fi
+printf "${GREEN}All passed${NC}\n"

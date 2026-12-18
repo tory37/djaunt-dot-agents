@@ -1,2 +1,0 @@
-trigger: When the user types /djt-release, or asks to get ready for a release, set up a release hub, or run a release window, always execute the following workflow exactly.
-notes: The page is view.tsx on a djt-hub; content lives in hub state (see reference.md). Arm a monitor on the hub's output so user clicks arrive. One Now ask at a time. The agent never approves gates or deploys without the user's go; posts and comments are drafts until yes. Only the user's own changes and deploy tasks.

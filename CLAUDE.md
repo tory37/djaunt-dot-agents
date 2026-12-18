@@ -21,9 +21,9 @@ Before every commit, and again before every push:
 
 ```
 src/
-  AGENTS.md        — Global AI instructions (deployed → ~/.agents/AGENTS.md → ~/.claude/CLAUDE.md)
-  skills/          — Shared skills (deployed → ~/.claude/skills/, ~/.gemini/GEMINI.md)
-  agents/          — Subagents (deployed → ~/.claude/agents/<name>.md, ~/.gemini/GEMINI.md)
+  AGENTS.md        — Global AI instructions (deployed → ~/.agents/AGENTS.md, then with a per-AI header from assets/ai-identity/ → ~/.claude/CLAUDE.md, ~/.codex/AGENTS.md, ~/.gemini/GEMINI.md)
+  skills/          — Shared skills (deployed → ~/.agents/skills/ → ~/.claude/skills/; Codex and Antigravity read ~/.agents/skills)
+  agents/          — Subagents (deployed → ~/.claude/agents/<name>.md, ~/.codex/agents/<name>.toml, ~/.gemini/config/agents/<name>.md)
   claude-settings.json — Owned keys (e.g. spinnerVerbs) merged into ~/.claude/settings.json by sync; other keys untouched
 scripts/
   sync.sh          — Deploys src/ to the active toolchain on this machine
@@ -34,9 +34,10 @@ README.md          — Human-facing docs
 ## How to make changes
 
 - **Edit global AI instructions:** `src/AGENTS.md` — re-run sync after saving
-- **Edit a skill:** `src/skills/<name>/SKILL.md` — live for Claude Code immediately; re-run sync for Gemini
-- **Add a skill:** create `src/skills/<name>/SKILL.md` + `gemini.meta` — re-run sync
-- **Add an agent:** create `src/agents/<name>/AGENT.md` + `gemini.meta` — re-run sync
+- **Edit a skill:** `src/skills/<name>/SKILL.md` — live for every AI immediately
+- **Edit an agent:** `src/agents/<name>/AGENT.md` — live for Claude Code; re-run sync for Codex and Antigravity
+- **Add a skill:** create `src/skills/<name>/SKILL.md` — re-run sync
+- **Add an agent:** create `src/agents/<name>/AGENT.md` — re-run sync
 - **Skill or agent?** Skill = runs in the main session, talks to the user, holds the gates. Agent = isolated, read-heavy job that returns a report; a skill spawns it.
 
 ```bash
@@ -62,7 +63,7 @@ Files produced while working on this repo (plans, analysis, session snapshots) g
 
 ## Rules
 
-- Never manually edit deployed files in `~/.claude/`, `~/.gemini/` — always edit `src/` and sync
+- Never manually edit deployed files in `~/.claude/`, `~/.codex/`, `~/.gemini/` — always edit `src/` and sync
 - Never commit machine-specific extensions (those live in `~/.agents/extensions/` only)
 - Skills in `src/skills/` and agents in `src/agents/` are loaded by all supported tools — keep them tool-agnostic
 - `djt-work` and `djt-work-deep` share one flow. `djt-work-deep` adds only the teaching layer and points at `djt-work` steps by number. A change to the flow, gates, or step numbers in either skill must be made in both in the same commit. Then reread both and confirm every "djt-work step N" still names the right step.
