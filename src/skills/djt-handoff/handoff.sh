@@ -18,7 +18,7 @@ if [ "$#" -lt 3 ]; then
     exit "$EXIT_BAD_CALL"
 fi
 
-repo="$1"; name="$2"; brief_file="$3"; shift 3
+repo_argument="$1"; name="$2"; brief_file="$3"; shift 3
 
 if ! command -v codex >/dev/null 2>&1; then
     echo "handoff: codex is not installed" >&2
@@ -32,8 +32,12 @@ if [ ! -f "$brief_file" ]; then
     echo "handoff: brief not found: $brief_file" >&2
     exit "$EXIT_BAD_CALL"
 fi
+if ! repo="$(git -C "$repo_argument" rev-parse --show-toplevel 2>/dev/null)"; then
+    echo "handoff: not a git repo: $repo_argument" >&2
+    exit "$EXIT_BAD_CALL"
+fi
 if command -v cygpath >/dev/null 2>&1; then
-    repo="$(cygpath -u "$repo")"
+    repo="$(cygpath -m "$repo")"
 fi
 
 branch="handoff/$name"

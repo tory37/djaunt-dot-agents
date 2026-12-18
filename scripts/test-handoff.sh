@@ -70,7 +70,7 @@ expect "the work is on its own branch" handoff/page "$(git -C "$TARGET_REPO-hand
 expect "the target checkout is untouched" no "$([ -f "$TARGET_REPO/page.html" ] && echo yes || echo no)"
 summary_path="$(sed -n 's/^result: //p' "$WORK_DIR/out")"
 expect "the summary is kept in the worktree's git folder" "Built page.html" "$(cat "$summary_path" 2>/dev/null)"
-expect "the model works in the worktree" "$TARGET_REPO-handoff-page" "$(grep -A1 -x -- -C "$FAKE_ARGS_FILE" | tail -n 1)"
+expect "the model works in the worktree" "$(sed -n 's/^worktree: //p' "$WORK_DIR/out")" "$(grep -A1 -x -- -C "$FAKE_ARGS_FILE" | tail -n 1)"
 expect "the image is passed" ref.png "$(grep -A1 -x -- -i "$FAKE_ARGS_FILE" | tail -n 1)"
 
 FAKE_CODEX_FAILS=1 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" broken "$BRIEF" >/dev/null 2>&1
@@ -94,6 +94,14 @@ expect "a name with a path in it exits 2" 2 "$?"
 
 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" page "$BRIEF" >/dev/null 2>&1
 expect "a name already used exits 2" 2 "$?"
+
+mkdir -p "$TARGET_REPO/sub"
+(cd "$TARGET_REPO/sub" && PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" . relative "$BRIEF" >/dev/null 2>&1)
+expect "a relative path inside the repo exits 0" 0 "$?"
+expect "the worktree sits beside the repo, not inside it" yes "$([ -d "$TARGET_REPO-handoff-relative" ] && [ ! -d "$TARGET_REPO/sub/.-handoff-relative" ] && echo yes || echo no)"
+
+PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$WORK_DIR/empty-bin" not-a-repo "$BRIEF" >/dev/null 2>&1
+expect "a folder that is not a repo exits 2" 2 "$?"
 
 bash "$HANDOFF_SCRIPT" "$TARGET_REPO" >/dev/null 2>&1
 expect "a bad call exits 2" 2 "$?"

@@ -31,4 +31,4 @@ There is no availability check. Trying is the check.
 
 ## Adding a model
 
-Add a row only with a dated benchmark source. Remove a row when newer evidence reverses it. The model ID lives in `djt-handoff/handoff.sh`.
+Add a row only with a dated benchmark source. Remove a row when newer evidence reverses it. The row's model is what a handoff runs. The default in `djt-handoff/handoff.sh` is only a fallback.
