@@ -63,8 +63,9 @@ progress_file="$worktree_git_dir/handoff-progress.log"
 progress_done_marker="$worktree_git_dir/handoff-progress.done"
 rm -f "$progress_done_marker"
 
+watchdog_fired_marker="$worktree_git_dir/handoff-watchdog.fired"
 run_with_timeout=()
-for timeout_command in timeout gtimeout; do
+for timeout_command in ${HANDOFF_TIMEOUT_COMMANDS:-timeout gtimeout}; do
     if command -v "$timeout_command" >/dev/null 2>&1; then
         run_with_timeout=("$timeout_command" "$HANDOFF_TIMEOUT_SECONDS")
         break
@@ -109,7 +110,16 @@ ${run_with_timeout[@]+"${run_with_timeout[@]}"} codex exec --json -m "$HANDOFF_M
 codex_pid=$!
 if [ "${#run_with_timeout[@]}" -eq 0 ]; then
     echo "handoff: no timeout command; a watchdog stops codex after $HANDOFF_TIMEOUT_SECONDS s but may miss its children. Install coreutils for gtimeout." >&2
-    ( sleep "$HANDOFF_TIMEOUT_SECONDS"; kill -TERM "$codex_pid" 2>/dev/null ) &
+    # The watchdog drops every inherited fd and kills its own sleep, so nothing outlives the script holding a pipe.
+    (
+        exec 3>&- </dev/null >/dev/null 2>&1
+        sleep "$HANDOFF_TIMEOUT_SECONDS" &
+        sleep_pid=$!
+        trap 'kill "$sleep_pid" 2>/dev/null; exit 0' TERM
+        wait "$sleep_pid"
+        touch "$watchdog_fired_marker"
+        kill -TERM "$codex_pid" 2>/dev/null
+    ) &
     watchdog_pid=$!
 fi
 wait "$codex_pid"
@@ -121,7 +131,7 @@ for _ in $(seq 50); do
     [ -f "$progress_done_marker" ] && break
     sleep 0.1
 done
-if [ "$codex_exit_code" -ne 0 ]; then
+if [ "$codex_exit_code" -ne 0 ] || [ -f "$watchdog_fired_marker" ]; then
     echo "handoff: $HANDOFF_MODEL failed or timed out; worktree kept at $worktree" >&2
     exit "$EXIT_MODEL_FAILED"
 fi

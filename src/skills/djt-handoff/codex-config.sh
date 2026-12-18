@@ -36,7 +36,7 @@ is_check_only=no
 
 selected_profile="$(top_level_value profile)"
 if [ -n "$selected_profile" ]; then
-    echo "codex-config: $CONFIG_FILE selects profile ${selected_profile#=}, which can override these keys. Check it by hand." >&2
+    echo "codex-config: $CONFIG_FILE sets profile = \"${selected_profile#=}\", which can override these keys. Check it by hand." >&2
     exit 1
 fi
 
@@ -70,7 +70,9 @@ fi
 mkdir -p "$(dirname "$CONFIG_FILE")"
 updated_content="$(printf '%s\n' "${missing_lines[@]}")"
 if [ -f "$CONFIG_FILE" ]; then
-    updated_content="$updated_content"$'\n\n'"$(cat "$CONFIG_FILE")"
+    existing_content="$(cat "$CONFIG_FILE")"
+    existing_content="${existing_content#$'\357\273\277'}"
+    updated_content="$updated_content"$'\n\n'"$existing_content"
 fi
 # Write through the path, not mv over it, so a symlinked config stays a link.
 if ! printf '%s\n' "$updated_content" > "$CONFIG_FILE"; then

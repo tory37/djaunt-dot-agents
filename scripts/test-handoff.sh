@@ -37,6 +37,7 @@ cat > "$FAKE_BIN/codex" <<'FAKE'
 printf '%s\n' "$@" > "$FAKE_ARGS_FILE"
 if [ "${FAKE_CODEX_FAILS:-}" = 1 ]; then exit 1; fi
 if [ "${FAKE_CODEX_IDLE:-}" = 1 ]; then exit 0; fi
+if [ "${FAKE_CODEX_SLEEPS:-}" = 1 ]; then cat > /dev/null; exec sleep 30; fi
 if [ "${FAKE_CODEX_HANGS:-}" = 1 ]; then
     sleep 30 &
     echo "$$ $!" > "${FAKE_PIDS_FILE:-/dev/null}"
@@ -121,6 +122,9 @@ mkdir -p "$BOM_HOME"
 printf '\357\273\277approval_policy = "never"\nsandbox_mode = "danger-full-access"\n' > "$BOM_HOME/config.toml"
 CODEX_HOME="$BOM_HOME" bash "$CONFIG_SCRIPT" --check >/dev/null 2>&1
 expect "a config that starts with a BOM still passes the check" 0 "$?"
+printf '\357\273\277[tui]\nscreen_reader_detection_done = true\n' > "$BOM_HOME/config.toml"
+CODEX_HOME="$BOM_HOME" bash "$CONFIG_SCRIPT" >/dev/null 2>&1
+expect "setup on a BOM config leaves no BOM inside the file" 0 "$(grep -c $'\357\273\277' "$BOM_HOME/config.toml")"
 
 PROFILE_HOME="$WORK_DIR/profile-home"
 mkdir -p "$PROFILE_HOME"
@@ -164,6 +168,19 @@ hung_start_seconds=$SECONDS
 FAKE_CODEX_HANGS=1 HANDOFF_TIMEOUT_SECONDS=2 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" hung "$BRIEF" >/dev/null 2>&1
 expect "a model that runs past the timeout exits 4" 4 "$?"
 expect "the timeout stops the run early" yes "$([ $((SECONDS - hung_start_seconds)) -lt 20 ] && echo yes || echo no)"
+
+watchdog_start_seconds=$SECONDS
+watchdog_output="$(HANDOFF_TIMEOUT_COMMANDS=none FAKE_CODEX_SLEEPS=1 HANDOFF_TIMEOUT_SECONDS=2 PATH="$FAKE_BIN:$PATH" \
+    bash "$HANDOFF_SCRIPT" "$TARGET_REPO" watchdog "$BRIEF" 2>&1)"
+watchdog_exit_code=$?
+expect "with no timeout command the watchdog stops the run with exit 4" 4 "$watchdog_exit_code"
+expect "the watchdog leaves nothing holding the output open" yes "$([ $((SECONDS - watchdog_start_seconds)) -lt 10 ] && echo yes || echo no)"
+expect "the run says it fell back to a watchdog" yes "$(echo "$watchdog_output" | grep -q 'watchdog' && echo yes || echo no)"
+
+quick_start_seconds=$SECONDS
+HANDOFF_TIMEOUT_COMMANDS=none HANDOFF_TIMEOUT_SECONDS=60 PATH="$FAKE_BIN:$PATH" \
+    bash "$HANDOFF_SCRIPT" "$TARGET_REPO" watchdog-quick "$BRIEF" 2>&1 | cat > /dev/null
+expect "a run that ends before the watchdog leaves no sleep holding the output" yes "$([ $((SECONDS - quick_start_seconds)) -lt 15 ] && echo yes || echo no)"
 
 export FAKE_PIDS_FILE="$WORK_DIR/codex-pids"
 FAKE_CODEX_HANGS=1 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" interrupted "$BRIEF" >/dev/null 2>&1 &
