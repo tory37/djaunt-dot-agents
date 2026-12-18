@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test-handoff.sh — Run src/skills/djt-handoff/handoff.sh against a fake codex and a temp repo.
+# test-handoff.sh — Run src/skills/djt-handoff/handoff.sh against a fake codex, a fake agy, and a temp repo.
 # Usage: bash scripts/test-handoff.sh
 # Exit 1 if any assertion fails.
 
@@ -213,6 +213,94 @@ expect "a folder that is not a repo exits 2" 2 "$?"
 
 bash "$HANDOFF_SCRIPT" "$TARGET_REPO" >/dev/null 2>&1
 expect "a bad call exits 2" 2 "$?"
+
+# agy: the fake prints stream-json shaped like a recorded agy 1.6 run.
+FAKE_AGY_BIN="$WORK_DIR/fake-agy-bin"
+mkdir -p "$FAKE_AGY_BIN"
+cat > "$FAKE_AGY_BIN/agy" <<'FAKE'
+#!/usr/bin/env bash
+printf '%s\n' "$@" > "$FAKE_AGY_ARGS_FILE"
+(pwd -W 2>/dev/null || pwd) > "$FAKE_AGY_CWD_FILE"
+cat .handoff/brief.md > "$FAKE_AGY_PROMPT_FILE"
+if [ "${FAKE_AGY_FAILS:-}" = 1 ]; then exit 1; fi
+if [ "${FAKE_AGY_HANGS:-}" = 1 ]; then exec sleep 30; fi
+step='{"event":"step_update","step_update":{"conversation_id":"c0ffee00-0000-0000-0000-000000000000","new_field":1,'
+echo "${step}\"step_index\":0,\"state\":\"DONE\",\"step_type\":\"user_input\"}}"
+echo 'a line that is not JSON'
+if [ "${FAKE_AGY_IDLE:-}" != 1 ]; then
+    echo "${step}\"step_index\":1,\"state\":\"ACTIVE\",\"step_type\":\"tool\",\"tool_name\":\"write_file\",\"tool_info\":{\"name\":\"write_file\",\"parameters\":{\"Path\":\"page.html\"}}}}"
+    echo "<html></html>" > page.html
+    echo "${step}\"step_index\":1,\"state\":\"DONE\",\"step_type\":\"tool\",\"tool_name\":\"write_file\",\"duration_seconds\":0.1,\"tool_info\":{\"name\":\"write_file\",\"parameters\":{\"Path\":\"page.html\"}}}}"
+    echo "${step}\"step_index\":2,\"state\":\"DONE\",\"step_type\":\"tool\",\"tool_name\":\"run_command\",\"tool_info\":{\"name\":\"run_command\",\"parameters\":{\"CommandLine\":\"git status\\n--short\"},\"output\":\"ok\"}}}"
+fi
+echo "${step}\"step_index\":3,\"state\":\"ACTIVE\",\"step_type\":\"agent_response\",\"text_delta\":\"Built \"}}"
+echo "${step}\"step_index\":3,\"state\":\"ACTIVE\",\"step_type\":\"agent_response\",\"text_delta\":\"page.html\"}}"
+echo "${step}\"step_index\":3,\"state\":\"DONE\",\"step_type\":\"agent_response\",\"text_delta\":\"\\n\",\"usage\":{\"input_tokens\":10}}}"
+echo '{"event":"result","result":{"conversation_id":"c0ffee00-0000-0000-0000-000000000000","status":"SUCCESS","response":"Built page.html\n","num_turns":1}}'
+FAKE
+chmod +x "$FAKE_AGY_BIN/agy"
+export FAKE_AGY_ARGS_FILE="$WORK_DIR/agy-args" FAKE_AGY_CWD_FILE="$WORK_DIR/agy-cwd" FAKE_AGY_PROMPT_FILE="$WORK_DIR/agy-prompt"
+export LOCALAPPDATA="$WORK_DIR/no-local-app-data"
+REFERENCE_IMAGE="$WORK_DIR/ref.png"
+echo "not really a png" > "$REFERENCE_IMAGE"
+
+HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-page "$BRIEF" "$REFERENCE_IMAGE" > "$WORK_DIR/agy-out" 2>/dev/null
+expect "agy: success exits 0" 0 "$?"
+agy_worktree="$(sed -n 's/^worktree: //p' "$WORK_DIR/agy-out")"
+expect "agy: a gemini model picks agy" yes "$([ -s "$FAKE_AGY_ARGS_FILE" ] && echo yes || echo no)"
+expect "agy: the model is passed" gemini-4-hydrogen-low "$(grep -A1 -x -- --model "$FAKE_AGY_ARGS_FILE" | tail -n 1)"
+expect "agy: asked for stream-json" stream-json "$(grep -A1 -x -- --output-format "$FAKE_AGY_ARGS_FILE" | tail -n 1)"
+expect "agy: runs in the worktree" "$agy_worktree" "$(cat "$FAKE_AGY_CWD_FILE")"
+expect "agy: wrote into the worktree" yes "$([ -f "$agy_worktree/page.html" ] && echo yes || echo no)"
+expect "agy: the prompt points at the brief" yes "$(grep -A1 -x -- -p "$FAKE_AGY_ARGS_FILE" | tail -n 1 | grep -q '\.handoff/brief\.md' && echo yes || echo no)"
+expect "agy: the brief in the worktree holds the job" yes "$(grep -qx 'Make page.html' "$FAKE_AGY_PROMPT_FILE" && echo yes || echo no)"
+expect "agy: the brief names the image" yes "$(grep -q '\.handoff/ref\.png' "$FAKE_AGY_PROMPT_FILE" && echo yes || echo no)"
+expect "agy: the input folder is gone after the run" no "$([ -d "$agy_worktree/.handoff" ] && echo yes || echo no)"
+agy_summary="$(sed -n 's/^result: //p' "$WORK_DIR/agy-out")"
+expect "agy: the summary is the final response" "Built page.html" "$(cat "$agy_summary" 2>/dev/null)"
+agy_progress="$(dirname "$agy_summary")/handoff-progress.log"
+expect "agy: progress names the edit once" 1 "$(grep -c 'edit: page.html$' "$agy_progress")"
+expect "agy: progress shows the command on one line" yes "$(grep -q 'run: git status --short$' "$agy_progress" && echo yes || echo no)"
+expect "agy: progress joins the reply" yes "$(grep -q 'says: Built page.html$' "$agy_progress" && echo yes || echo no)"
+expect "agy: progress ends with the turn" yes "$(tail -n 1 "$agy_progress" | grep -q 'turn done$' && echo yes || echo no)"
+
+FAKE_AGY_IDLE=1 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-idle "$BRIEF" "$REFERENCE_IMAGE" >/dev/null 2>&1
+expect "agy: SUCCESS with no change exits 4, the brief and images not counted" 4 "$?"
+
+FAKE_AGY_FAILS=1 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-broken "$BRIEF" >/dev/null 2>&1
+expect "agy: a failed run exits 4" 4 "$?"
+
+agy_hung_start_seconds=$SECONDS
+FAKE_AGY_HANGS=1 HANDOFF_TIMEOUT_SECONDS=2 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-hung "$BRIEF" >/dev/null 2>&1
+expect "agy: a run past the timeout exits 4" 4 "$?"
+expect "agy: the timeout stops the run early" yes "$([ $((SECONDS - agy_hung_start_seconds)) -lt 20 ] && echo yes || echo no)"
+
+agy_watchdog_start_seconds=$SECONDS
+HANDOFF_TIMEOUT_COMMANDS=none FAKE_AGY_HANGS=1 HANDOFF_TIMEOUT_SECONDS=2 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" \
+    bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-watchdog "$BRIEF" >/dev/null 2>&1
+expect "agy: with no timeout command the watchdog exits 4" 4 "$?"
+expect "agy: the watchdog stops the run early" yes "$([ $((SECONDS - agy_watchdog_start_seconds)) -lt 10 ] && echo yes || echo no)"
+
+HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$EMPTY_BIN" "$BASH" "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-missing "$BRIEF" >/dev/null 2>&1
+expect "agy: missing exits 3" 3 "$?"
+
+HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-no-image "$BRIEF" "$WORK_DIR/missing.png" >/dev/null 2>&1
+expect "agy: a missing image exits 2" 2 "$?"
+
+rm -f "$FAKE_AGY_ARGS_FILE" "$FAKE_ARGS_FILE"
+HANDOFF_MODEL=gpt-6-luna PATH="$FAKE_AGY_BIN:$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" pick-codex "$BRIEF" >/dev/null 2>&1
+expect "a gpt model picks codex" "yes no" "$([ -s "$FAKE_ARGS_FILE" ] && echo yes || echo no) $([ -s "$FAKE_AGY_ARGS_FILE" ] && echo yes || echo no)"
+
+rm -f "$FAKE_AGY_ARGS_FILE" "$FAKE_ARGS_FILE"
+HANDOFF_CLI=codex HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" pick-explicit "$BRIEF" >/dev/null 2>&1
+expect "an explicit HANDOFF_CLI wins over the model" "yes no" "$([ -s "$FAKE_ARGS_FILE" ] && echo yes || echo no) $([ -s "$FAKE_AGY_ARGS_FILE" ] && echo yes || echo no)"
+
+rm -f "$FAKE_AGY_ARGS_FILE"
+HANDOFF_CLI=agy PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" pick-agy-default "$BRIEF" >/dev/null 2>&1
+expect "HANDOFF_CLI=agy with no model runs a gemini model" gemini-4-hydrogen-high "$(grep -A1 -x -- --model "$FAKE_AGY_ARGS_FILE" | tail -n 1)"
+
+HANDOFF_CLI=claude bash "$HANDOFF_SCRIPT" "$TARGET_REPO" pick-unknown "$BRIEF" >/dev/null 2>&1
+expect "an unknown HANDOFF_CLI exits 2" 2 "$?"
 
 if [ "$FAILURE_COUNT" -gt 0 ]; then
     printf "${RED}%d failed${NC}\n" "$FAILURE_COUNT"

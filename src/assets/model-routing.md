@@ -31,8 +31,8 @@ Antigravity rows are pending. This account has only `gemini-4-hydrogen-{low,medi
 
 ## Handoff paths
 
-- `/djt-handoff` drives Codex today. The row's model is what a handoff runs. The default in `djt-handoff/handoff.sh` is only a fallback.
-- No handoff path reaches Claude Code or Antigravity yet. A row that names one of them falls to step 3.
+- `/djt-handoff` drives Codex and Antigravity (`agy`). The row's model is what a handoff runs, and it picks the CLI: `gemini-*` goes to agy, any other model to Codex. The default in `djt-handoff/handoff.sh` is only a fallback.
+- No handoff path reaches Claude Code yet. A row that names it falls to step 3.
 
 ## Adding or changing a row
 

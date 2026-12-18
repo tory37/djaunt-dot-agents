@@ -1,6 +1,6 @@
 ---
 name: djt-handoff
-description: "Hand a routed job (UI, visual design, layout from a reference image, 3D or WebGL) to the outside model that does it best, in its own git worktree, then review what comes back. Falls back to doing the job yourself when the model is not available. Use whenever ~/.agents/assets/model-routing.md routes the job. Also use when asked to 'setup gpt' or set up Codex on a machine: follow setup.md beside this file. /djt-handoff <job> | setup"
+description: "Hand a routed job (UI, visual design, layout from a reference image, 3D or WebGL) to the outside model that does it best, through Codex or Antigravity, in its own git worktree, then review what comes back. Falls back to doing the job yourself when the model is not available. Use whenever ~/.agents/assets/model-routing.md routes the job. Also use when asked to 'setup gpt', 'setup antigravity', or set up Codex or agy on a machine: follow setup.md beside this file. /djt-handoff <job> | setup"
 ---
 
 # /djt-handoff
@@ -19,6 +19,7 @@ The routing table is `~/.agents/assets/model-routing.md`. Read it first. Hand of
 3. **Run it** from Git Bash, in the background. It can take many minutes. Set `HANDOFF_MODEL` to the matched row's model:
    `HANDOFF_MODEL=<model> bash ~/.agents/skills/djt-handoff/handoff.sh <repo> <short-name> <brief-file> [image ...]`
    The name is letters, digits, `.`, `_` and `-`, new for each try.
+   The model picks the CLI: `gemini-*` runs Antigravity (`agy`), any other model runs Codex. `HANDOFF_CLI=codex|agy` overrides that.
    Run it as a background task (`run_in_background`), so Overseer shows it. Each step the model takes prints a `handoff HH:MM:SS` line on stderr: `run:`, `edit:`, `says:`, `turn done` (only the event type when `jq` is missing). The same lines go to the `handoff-progress.log` the script names first. Read the task output to check on it. Never poll it in a loop.
 4. **Read the exit code.**
    - `0`: the script prints the worktree, the branch, and the model's summary file.
@@ -29,7 +30,8 @@ The routing table is `~/.agents/assets/model-routing.md`. Read it first. Hand of
 
 ## Rules
 
-- The model runs with the user's permissions and no approval prompts, like a Claude session. `~/.codex/config.toml` sets that up (setup.md step 3). The worktree keeps its edits off the user's checkout. Never put secrets in a brief.
+- The model runs with the user's permissions and no approval prompts, like a Claude session. For Codex, `~/.codex/config.toml` sets that up (setup.md step 3). agy runs with `--mode auto`. The worktree keeps its edits off the user's checkout. Never put secrets in a brief.
+- agy has no image flag. The script copies the brief and the images into `.handoff/` in the worktree, points agy at it, and deletes it after the run. agy says SUCCESS even when it failed, so only a real change counts.
 - One handoff per job. A second try goes only to fix a draft that missed the brief, with the new brief naming what missed.
-- `HANDOFF_MODEL`, `HANDOFF_EFFORT` and `HANDOFF_TIMEOUT_SECONDS` override the defaults for one run.
+- `HANDOFF_MODEL`, `HANDOFF_CLI`, `HANDOFF_EFFORT` and `HANDOFF_TIMEOUT_SECONDS` override the defaults for one run. `HANDOFF_EFFORT` is Codex only. An agy model name carries its effort (`gemini-4-hydrogen-low`).
 - Tell the user which model built a change, in the final report.
