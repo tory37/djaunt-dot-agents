@@ -1,13 +1,14 @@
 # djaunt-dot-agents
 
-Your portable AI agent setup. Clone this repo on any machine, run one script, and your AI tools (Claude Code, Gemini CLI) are configured with a shared system prompt, shared skills, shared subagents, and machine-specific extensions.
+Your portable AI agent setup. Clone this repo on any machine, run one script, and your AI tools (Claude Code, Codex, Antigravity) are configured with a shared system prompt, shared skills, shared subagents, and machine-specific extensions.
 
 ## Supported agents
 
 | Agent | Status |
 |-------|--------|
 | [Claude Code](https://claude.ai/code) | Supported |
-| [Gemini CLI](https://github.com/google-gemini/gemini-cli) | Supported |
+| [Codex CLI](https://github.com/openai/codex) | Supported |
+| Antigravity CLI (`agy`) | Supported |
 
 Other AI tools are not supported.
 
@@ -16,23 +17,25 @@ Other AI tools are not supported.
 ```
 CLAUDE.md          — Context for Claude Code when working in this repo
 AGENTS.md          — Context for other agents (Codex, etc.) when working in this repo
-GEMINI.md          — Context for Gemini CLI when working in this repo
+GEMINI.md          — Context for Antigravity when working in this repo
 src/
   AGENTS.md        — The shared system prompt / global instructions (deployed to all tools)
   assets/          — Reference files the instructions point to (copied to ~/.agents/assets/)
+    ai-identity/   — One "You are X" header per AI, written above AGENTS.md in its copy
+    model-routing.md — Which AI and model does each job best, with dated evidence
+    ai-roster.md   — The subagent and model each AI uses per role
   claude-settings.json — Owned keys merged into ~/.claude/settings.json by sync
   statusline-command.sh — Claude Code status line (installed to ~/.claude/)
-  skills/          — Shared skills (slash commands for Claude, inlined into Gemini)
+  skills/          — Shared skills (all three AIs load them from ~/.agents/skills)
     djt-work/
-      SKILL.md     — Claude Code loads this
-      gemini.meta  — Gemini-specific trigger/notes (invisible to Claude)
+      SKILL.md     — The skill every AI loads
     djt-harness/   — Shared layer for djt-work and djt-work-deep (not a slash command)
-  agents/          — Subagents that skills spawn (Claude subagents, inlined into Gemini)
+  agents/          — Subagents that skills spawn (converted per AI by sync)
     djt-code-reviewer/
-      AGENT.md     — Claude Code loads this as ~/.claude/agents/djt-code-reviewer.md
-      gemini.meta  — Gemini-specific trigger/notes (invisible to Claude)
+      AGENT.md     — Claude Code format; sync writes the Codex and Antigravity versions
 scripts/
   sync.sh          — The install/refresh script
+  test-sync.sh     — Runs sync against a temp HOME and checks every file it writes
   check-budget.sh  — Token budget check for AGENTS.md, each SKILL.md, and each AGENT.md (sync runs it)
   move-repo.sh     — Moves a repo and carries its Claude memory, history, worktrees, and venvs (dry run by default)
 tools/             — One file per outside dependency. sync.sh reads these to install them.
@@ -48,6 +51,7 @@ tools/             — One file per outside dependency. sync.sh reads these to i
 | [`djt-qa-plan`](src/skills/djt-qa-plan/) | The ticket's QA plan (Doer Test Plan field) for a tester who did not build the change: what changed, where it lives, how to trigger it, setup as properties. Written at PR time. Posts only on an explicit yes. |
 | [`djt-frontend-design`](src/skills/djt-frontend-design/) | UI design and build. Declares design reasoning before code. Bans the default AI look. |
 | [`djt-handoff`](src/skills/djt-handoff/) | Sends a job another model does better (UI, visual design, 3D) to that model in its own worktree, then reviews the draft. Falls back to the agent when the model is not available. Routing table: `src/assets/model-routing.md`. |
+| [`djt-model-research`](src/skills/djt-model-research/) | Finds the best AI and the best model inside each for every routing job, on the models the account has. Cited, dated report plus a proposed diff to `model-routing.md` and `ai-roster.md`. Applies only on a yes. |
 | [`djt-code-review`](src/skills/djt-code-review/) | Code review of a diff, branch, range, or PR. Finder agent, then a fresh verifier agent. SHIP / SHIP WITH NITS / CHANGES REQUESTED / BLOCK. Never posts. |
 | [`djt-confidence`](src/skills/djt-confidence/) | Does a change meet its ticket. Maps each requirement to evidence. Yes or no, plus open questions. |
 | [`djt-epic-tracker`](src/skills/djt-epic-tracker/) | Live tracker page for an epic. One card per ticket: what it does, how it's built, stage, PRs, who it waits on. Status lives in the page's database. |
@@ -97,12 +101,14 @@ The skills load each file just in time: `citations.md` before the plan, a stack 
 
 ```
 djaunt-dot-agents/
-  src/AGENTS.md  ──(copy)──▶  ~/.agents/AGENTS.md  ──(symlink)──▶  ~/.claude/CLAUDE.md
+  src/AGENTS.md  ──(copy)──▶  ~/.agents/AGENTS.md  ──(header + copy)──▶  ~/.claude/CLAUDE.md
+                                                   ──(header + copy)──▶  ~/.codex/AGENTS.md
+                                                   ──(header + copy)──▶  ~/.gemini/GEMINI.md
   src/skills/    ──(symlink)─▶ ~/.agents/skills/   ──(symlink)──▶  ~/.claude/skills/
+                                                   (Codex and agy read ~/.agents/skills directly)
   src/agents/    ──(symlink)─▶ ~/.agents/agents/   ──(per-file)──▶  ~/.claude/agents/<name>.md
-                                    │
-                                    └──(assembled)──▶  ~/.gemini/GEMINI.md
-                                                       (AGENTS.md + all skills and agents inlined)
+                                                   ──(converted)─▶  ~/.codex/agents/<name>.toml
+                                                   ──(converted)─▶  ~/.gemini/config/agents/<name>.md
   src/assets/    ──(copy)──▶  ~/.agents/assets/
   tools/*.md     ──(clone/install)──▶  companion repos under $DJAUNT_SRC_DIR
 ```
@@ -111,25 +117,15 @@ djaunt-dot-agents/
 
 **Claude Code agents** — `~/.claude/agents/` also holds other repos' agents, so sync links one file per agent (`<name>/AGENT.md` → `<name>.md`). It skips a name it does not own and prunes only its own stale links. Re-run sync after adding or removing an agent; edits to an existing `AGENT.md` are live.
 
-**Gemini CLI** has no native skill system. Instead, `sync.sh` assembles `~/.gemini/GEMINI.md` by taking `AGENTS.md` and inlining every skill after it, with natural-language trigger instructions. When you type `/djt-work` in Gemini, it reads the trigger from the inlined skill and follows the workflow. Re-run `sync.sh` after adding or editing skills to rebuild `GEMINI.md`.
+**Each AI's instructions** are its header from `src/assets/ai-identity/<ai>.md`, then `~/.agents/AGENTS.md`. The header tells the AI who it is and what it is best at. The routing table in `src/assets/model-routing.md` decides who does each job.
 
-Gemini has no subagents either. Agents inline after the skills under a `# AGENTS` header, and a skill's `gemini.meta` tells Gemini to run the agent's steps itself. The header is written only when at least one agent qualifies.
+**Codex** (only when `~/.codex` exists) reads skills from `~/.agents/skills` itself. Sync writes `~/.codex/AGENTS.md` and one TOML per agent in `~/.codex/agents/`. An agent's `model: sonnet` or `haiku` becomes `gpt-6-luna`, `opus` becomes `gpt-6.3-astra`, and no model means the session's model.
 
-Gemini gets only folders that have both `SKILL.md` (or `AGENT.md`) and `gemini.meta`. A `reference.md` beside it is appended after the body.
+**Antigravity** (`agy`, only when `~/.gemini` exists) also reads skills from `~/.agents/skills`. Sync writes `~/.gemini/GEMINI.md` and one subagent file per agent in `~/.gemini/config/agents/`. Claude tool names map to agy tool names, and every agent inherits the session's model. Skills are no longer inlined into `GEMINI.md`, since agy would load them twice.
+
+For Codex and agy agents, sync records the files it writes. It never overwrites a file it did not write, and it removes only its own stale files. Re-run sync after editing an agent.
 
 Before it deploys anything, `sync.sh` runs `scripts/check-budget.sh`. It aborts if `src/AGENTS.md`, a `SKILL.md`, or an `AGENT.md` is over budget.
-
-### The gemini.meta file
-
-Each skill and agent folder contains a `gemini.meta` file with Gemini-specific metadata that `sync.sh` uses when assembling `GEMINI.md`. Claude Code never loads this file, so it costs zero context.
-
-```
-trigger: When the user types /djt-work or asks to build a feature, fix a bug, or refactor, ...
-notes:   File argument: instead of @path syntax, provide the path as plain text.
-```
-
-- `trigger` — the natural-language "when to use this" line prepended before the skill body in GEMINI.md
-- `notes` — optional Gemini-specific caveat rendered as a blockquote (omit the line if not needed)
 
 ### Company-specific content stays out of this repo
 
@@ -137,7 +133,7 @@ This repo is public. Nothing tied to an employer goes in it: no company, coworke
 
 ### Machine-specific extensions
 
-Drop `.md` files in `~/.agents/extensions/` on any machine. The script detects them and injects `@<path>` references into the local `~/.agents/AGENTS.md`, replacing the `PROJECT_EXTENSIONS_PLACEHOLDER` comment.
+Drop `.md` files in `~/.agents/extensions/` on any machine. The script detects them and injects `@<path>` references into the local `~/.agents/AGENTS.md`, replacing the `PROJECT_EXTENSIONS_PLACEHOLDER` comment. Codex and Antigravity get a copy of the extension text instead, so re-run sync after editing an extension.
 
 Example: `~/.agents/extensions/work.md` might contain your company's coding standards, internal tool references, or anything else that belongs on your work laptop but not your personal machine.
 
@@ -170,7 +166,7 @@ For scheduled syncs, cron does not load your shell profile. Set the variable in 
 0 * * * * DJAUNT_SRC_DIR=/path/to/src bash /path/to/src/djaunt-dot-agents/scripts/cron-sync.sh
 ```
 
-The script creates `~/.agents/`, wires up Claude Code and Gemini CLI, injects extensions, and installs the tools in `tools/`. It skips Claude Code or Gemini CLI when its config folder (`~/.claude`, `~/.gemini`) is missing.
+The script creates `~/.agents/`, wires up Claude Code, Codex, and Antigravity, injects extensions, and installs the tools in `tools/`. It skips an AI when its config folder (`~/.claude`, `~/.codex`, `~/.gemini`) is missing.
 
 ## Keeping it up to date
 
@@ -185,9 +181,9 @@ bash scripts/sync.sh
 | What you want to change | Where to edit | Needs re-sync? |
 |---|---|---|
 | Global AI instructions | `src/AGENTS.md` | Yes |
-| Skill workflow (all tools) | `src/skills/<name>/SKILL.md` | Claude: no — Gemini: yes |
-| Gemini trigger / notes for a skill | `src/skills/<name>/gemini.meta` | Yes |
-| Agent (add or edit) | `src/agents/<name>/AGENT.md` + `gemini.meta` | Add: yes — Edit: Claude no, Gemini yes |
+| Skill workflow (all tools) | `src/skills/<name>/SKILL.md` | No (symlinked) |
+| What each AI is told it is good at | `src/assets/ai-identity/<ai>.md` | Yes |
+| Agent (add or edit) | `src/agents/<name>/AGENT.md` | Add: yes — Edit: Claude no, Codex and Antigravity yes |
 | Shared layer for the work skills | `src/skills/djt-harness/` | No (symlinked) |
 | Reference assets | `src/assets/<name>.md` | Yes |
 | Claude Code settings keys | `src/claude-settings.json` | Yes |

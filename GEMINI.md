@@ -7,8 +7,8 @@ This is the portable AI agent config repo. It is **not** a product project — i
 ```
 src/
   AGENTS.md        — Global AI instructions (deployed to ~/.agents/AGENTS.md and each tool's config)
-  skills/          — Shared skills (deployed to Claude Code, Gemini CLI)
-  agents/          — Subagents spawned by skills (deployed to Claude Code, Gemini CLI)
+  skills/          — Shared skills (Claude Code links them; Codex and Antigravity read ~/.agents/skills)
+  agents/          — Subagents spawned by skills (deployed to Claude Code, Codex, Antigravity)
 scripts/
   sync.sh          — Deploys src/ to the active toolchain on this machine
 tools/             — One file per outside dependency (companion repos, CLI tools). sync.sh reads these to install.
@@ -19,8 +19,8 @@ README.md          — Human-facing docs
 
 - **Edit global AI instructions:** `src/AGENTS.md` — re-run sync after saving
 - **Edit a skill:** `src/skills/<name>/SKILL.md` — re-run sync to propagate
-- **Add a skill:** create `src/skills/<name>/SKILL.md` + `gemini.meta` — re-run sync
-- **Add an agent:** create `src/agents/<name>/AGENT.md` + `gemini.meta` — re-run sync
+- **Add a skill:** create `src/skills/<name>/SKILL.md` — re-run sync
+- **Add an agent:** create `src/agents/<name>/AGENT.md` — re-run sync
 - **Skill or agent?** Skill = runs in the main session, talks to the user, holds the gates. Agent = isolated, read-heavy job that returns a report; a skill spawns it.
 
 ```bash

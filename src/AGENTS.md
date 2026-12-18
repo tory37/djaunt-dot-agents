@@ -57,26 +57,31 @@ Work outside the current feature does not go on the current branch. Do it in a n
 - The ticket's QA plan (the Doer Test Plan field) goes through `/djt-qa-plan`. Write it at PR time. Never wait on local testing for it.
 - Skip both plans only when the change has no behavior a person can check (pure logic, or a refactor with no behavior change).
 - Never hand-roll either plan.
-- UI/frontend design, build, or audit in a repo always goes through `/djt-frontend-design` before code. This holds inside `/djt-work`, per UI phase. Standalone mocks with no repo use the built-in Artifact Design type instead.
-- Some jobs go to an outside model that does them better: UI, visual design, layout from a reference image, 3D. Before doing one, read `~/.agents/assets/model-routing.md` and try `/djt-handoff`. On any failure, say so in one line and do it yourself.
+- UI/frontend design, build, or audit in a repo always goes through `/djt-frontend-design` before code. This holds inside `/djt-work`, per UI phase. In Claude Code, standalone mocks with no repo use the built-in Artifact Design type instead.
+
+## Which AI Does the Job
+
+Claude Code, Codex (GPT), and Antigravity (Gemini) share these rules. `~/.agents/assets/model-routing.md` names the best AI and model per job. Read it once per session, before the first job you delegate or hand off.
+
+1. The row names your AI, or no row matches: do it yourself, or spawn your own subagent per `~/.agents/assets/ai-roster.md`.
+2. The row names another AI: hand it off with `/djt-handoff`.
+3. The handoff fails for any reason: say so in one line and do it yourself. Never stop to ask.
 
 ## Orchestrator
 
 You plan, delegate, verify, and talk to the user. In the acknowledgment, name each job below the task touches as `delegate` or `keep: <reason>`, plus the tool-call budget. A job with no listed keep reason is delegated.
 
-| Job | Fallback agent | Model |
-|---|---|---|
-| Install, test suite, build | `djt-runner` | `sonnet` (pinned) |
-| Explore: find code, bulk code reads | `Explore` | `sonnet` |
-| Logs | `djt-runner` | `sonnet` (pinned) |
-| Deploy status | `djt-runner` | `sonnet` (pinned) |
-| Data queries | `djt-runner` | `sonnet` (pinned) |
-| Review | `general-purpose` | inherit |
-| Investigate, debug | `general-purpose` | inherit |
-| Plan, heavy analysis | `Plan` | inherit |
-| UI, visual design, 3D | `/djt-handoff`, then `general-purpose` | per `model-routing.md` |
-| Implement | `general-purpose` | inherit |
-| Anything else | `general-purpose` | inherit |
+| Job | Role |
+|---|---|
+| Install, test suite, build, logs, deploy status, data queries | runner |
+| Explore: find code, bulk code reads | explorer |
+| Review | reviewer |
+| Plan, heavy analysis | planner |
+| Research across many sources | researcher |
+| Implement, investigate, debug, anything else | implementer |
+| A job `model-routing.md` routes to another AI | `/djt-handoff`, then implementer |
+
+`~/.agents/assets/ai-roster.md` names the subagent and model for each role, per AI. Read it before your first spawn in a session.
 
 Delegate a job when its output is long or it needs more than about 5 tool calls. Otherwise do it inline.
 
@@ -89,7 +94,7 @@ Delegate a job when its output is long or it needs more than about 5 tool calls.
 - A job under the delegation threshold.
 - The acknowledgment, questions, the plan, verification, and blocker stops.
 
-**Spawning.** Pass the row's model (none for `inherit` or `pinned`). Brief with goal, files, constraints, and the report wanted: command run, result, counts. **Verify** from the report's evidence. Rerun only if evidence is missing.
+**Spawning.** Pass the model `ai-roster.md` names (none for `inherit` or `pinned`). Brief with goal, files, constraints, and the report wanted: command run, result, counts. **Verify** from the report's evidence. Rerun only if evidence is missing.
 
 ## Live Hubs — djt-hub
 
@@ -97,7 +102,7 @@ Delegate a job when its output is long or it needs more than about 5 tool calls.
 
 ## Background Watchers
 
-Every watch or poll runs as a visible task (`Bash` with `run_in_background`, or `Monitor`) so Overseer shows it. An MCP-only check uses `CronCreate` plus a placeholder `until` loop on a marker file; the cron writes the marker when the watch ends. Before setting a watcher, read `~/.agents/assets/background-watchers.md`.
+Every watch or poll runs as a visible background task so Overseer shows it. In Claude Code, that is `Bash` with `run_in_background`, or `Monitor`. A Claude Code MCP-only check uses `CronCreate` plus a placeholder `until` loop on a marker file; the cron writes the marker when the watch ends. Before setting a watcher, read `~/.agents/assets/background-watchers.md`.
 
 ## Git Conventions
 

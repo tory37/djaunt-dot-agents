@@ -1,2 +1,0 @@
-trigger: When the user types /djt-summary, or asks to "catch me up", "where are we", or "summarize everything so far", always execute the following workflow exactly.
-notes: Summarize the whole conversation for a reader with zero context. Plain words, short chunks, no filler. End with the current stage and what must happen next. Read-only: no tool calls unless a fact must be checked.

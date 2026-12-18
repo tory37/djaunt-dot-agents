@@ -62,7 +62,7 @@ Receiver rules:
 - Send `notify_when_idle: true` again with each later message, so the next idle notice wakes you if the peer goes quiet without replying.
 - A `[Cross-session delivery notice]` means the message was held, refused, or dropped. Tell the user what it says, and what to do in the peer's terminal.
 
-## Transport 2: file inbox (any pair with Gemini, or native fails)
+## Transport 2: file inbox (Codex and Antigravity peers, or native fails)
 
 Layout:
 
@@ -78,12 +78,14 @@ Layout:
 Every thread, native or file, logs one line per message to `log.md`. Tools such as session monitors parse it, so keep this exact shape: `msg=<n>`, slugs, a plain `->`, the state in capitals, no extra dates or fields.
 
 ```
-# <thread> requester=<slug> peer=<slug> mode=<mode> peer_kind=<claude|codex|gemini> peer_model=<id>
+# <thread> requester=<slug> peer=<slug> mode=<mode> peer_kind=<claude|codex|antigravity> peer_model=<id> peer_name=<title>
 - <hh:mm:ss> msg=<n> <from> -> <to> <STATE>: <progress line>
 
 ## Summary
 <prose, written once at close>
 ```
+
+`peer_model` and `peer_name` are optional. `peer_name` is the peer session's human title, the rest of the line after `peer_name=`, so it may hold spaces and must come last. Leave it out when the session has no title.
 
 Write a message: write to `NNN-<from>.md.tmp`, then `mv` it to `NNN-<from>.md`, so the watcher never reads a half-written file. The requester updates `state`. The peer never writes it.
 
@@ -96,22 +98,6 @@ if [ -f "$NEXT" ]; then echo "reply: $NEXT"
 elif [ "$(date +%s)" -ge "$END" ]; then echo "watch ended: timeout"
 else echo "watch ended: $(cat "$D/state")"; fi
 ```
-
-Waking a Gemini peer: Gemini cannot be woken by a file. Ask the user to tell it, in its own terminal: `read ~/.agents/inbox/<thread>/ and reply per the brief`. Or, on the user's go, start a headless turn from the thread dir. Without the trust variable, headless Gemini refuses an untrusted folder. For `consult` and `review`, run it read-only and write its answer yourself:
-
-```bash
-cd ~/.agents/inbox/<thread> && GEMINI_CLI_TRUST_WORKSPACE=true gemini --approval-mode plan --include-directories <repo> \
-  -p "read this folder and print your reply per the brief" > <NNN>-<peer>.md.tmp && mv <NNN>-<peer>.md.tmp <NNN>-<peer>.md
-```
-
-For `handoff` and `pair`, the peer must edit. Run it from the repo the writer paths live in:
-
-```bash
-cd <repo> && GEMINI_CLI_TRUST_WORKSPACE=true gemini --approval-mode auto_edit --include-directories ~/.agents/inbox/<thread> \
-  -p "read ~/.agents/inbox/<thread>/ and reply per the brief"
-```
-
-Gemini is untested here. Run these commands once by hand before relying on them.
 
 ## Transport 3: Codex peer (file inbox plus a queued wake)
 
@@ -131,6 +117,38 @@ A Codex session takes a message from outside through `codex queue`. A shared loc
 
    `daemon start` does nothing when the daemon already runs. Without the daemon, `queue` only stores the message and prints "could not resume thread".
 4. **Wait** with the transport 2 watcher. The peer writes `NNN-<peer>.md` by the receiver rules. Wake it again with each later message.
+
+## Transport 4: Antigravity peer (file inbox plus a headless resume)
+
+An agy conversation takes a message from outside through a headless turn on the same conversation id. The turn keeps the conversation's context.
+
+1. **Find the peer.** The user names it, or Overseer shows it. Each conversation has a folder `~/.gemini/antigravity-cli/brain/<conversation_id>/`. Its transcript is `.system_generated/logs/transcript.jsonl` in that folder. A user's conversation also has a presence file, `~/.gemini/antigravity-cli/presence/<conversation_id>.lock`. Image subagents get a brain folder but no presence file. Pick the newest transcript whose `<conversation_id>` has a presence file. Its model is the `model` field on the last line that has one. The peer slug is the session title, or `agy-<first 8 characters of the id>`. Use `~/.gemini/antigravity-cli/`, not `~/.gemini/antigravity/`: that one belongs to the desktop app.
+2. **Write the brief** as `001-<you>.md` in the thread dir, the same as transport 2.
+3. **Check the presence lock.** A terminal that has the conversation open, idle or busy, holds the lock. A held lock refuses reads:
+
+   ```bash
+   LOCK=~/.gemini/antigravity-cli/presence/<conversation_id>.lock
+   if [ ! -e "$LOCK" ]; then echo free
+   elif head -c 1 "$LOCK" > /dev/null 2>&1; then echo free
+   else echo held; fi
+   ```
+
+   - `held`: do not run `agy -p --conversation`. Use the manual wake: give the user the pointer line from step 4 and ask them to paste it into that terminal.
+   - `free`: no terminal has it open. Go to step 4.
+
+   The read test is confirmed on Windows only. Elsewhere, if the result is unclear, ask the user whether a terminal has the conversation open.
+4. **Wake it** as a visible background task. Send a short pointer, not the brief. Always pass `--model` on a resume.
+
+   ```bash
+   THREAD_DIR=~/.agents/inbox/<thread>; command -v cygpath >/dev/null && THREAD_DIR=$(cygpath -m "$THREAD_DIR")
+   cd <repo> && agy -p "[connect thread=<id>] Read $THREAD_DIR/<NNN>-<you>.md and reply per the brief there." \
+     --conversation <conversation_id> --model <model> --add-dir "$THREAD_DIR" --output-format json < /dev/null
+   ```
+
+   Run it from the repo the writer paths live in. `--add-dir` lets it write the reply in the thread dir. On Windows, if `agy` is not on the PATH, use `"$LOCALAPPDATA/agy/bin/agy.exe"`.
+5. **Wait** with the transport 2 watcher. The JSON `response` is only the turn's summary. The reply is the `NNN-<peer>.md` file. Check the lock again before each later wake.
+
+Never trust `status` in the JSON: agy says `SUCCESS` even when the turn failed.
 
 ## Manual terminal wake (last resort, user-run)
 

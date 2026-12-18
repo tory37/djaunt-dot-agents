@@ -128,6 +128,190 @@ link_dir() {
     fi
 }
 
+# inline_extension_imports — copy stdin to stdout with each "@<extension file>" line replaced by that file's text.
+# Only Claude follows @ imports.
+inline_extension_imports() {
+    local line extension_file
+    while IFS= read -r line || [ -n "$line" ]; do
+        extension_file="${line#@}"
+        case "$line" in
+            "@$AGENTS_DIR/extensions/"*.md)
+                if [ -f "$extension_file" ]; then
+                    cat "$extension_file"
+                    [ -z "$(tail -c 1 "$extension_file")" ] || printf '\n'
+                    continue
+                fi
+                ;;
+        esac
+        printf '%s\n' "$line"
+    done
+}
+
+# write_instructions <ai> <dest> — the AI's identity header from src/assets/ai-identity/, then ~/.agents/AGENTS.md
+write_instructions() {
+    local ai="$1" dest="$2"
+    # dest may be a link into ~/.agents left by an older sync. Writing through it would truncate AGENTS.md.
+    rm -f "$dest"
+    {
+        cat "$REPO_ROOT/src/assets/ai-identity/$ai.md"
+        printf '\n---\n\n'
+        if [ "$ai" = claude ]; then
+            cat "$AGENTS_DIR/AGENTS.md"
+        else
+            inline_extension_imports < "$AGENTS_DIR/AGENTS.md"
+        fi
+    } > "$dest"
+}
+
+INSTRUCTIONS_WRITTEN_LIST="$AGENTS_DIR/instructions-written.txt"
+
+# is_owned_instructions <dest> — true when sync wrote <dest>, or <dest> is a link into ~/.agents left by an older sync
+is_owned_instructions() {
+    local dest="$1"
+    if [ -L "$dest" ]; then
+        case "$(readlink "$dest")" in
+            "$AGENTS_DIR/"*) return 0 ;;
+        esac
+    fi
+    grep -qxF "$dest" "$INSTRUCTIONS_WRITTEN_LIST" 2>/dev/null
+}
+
+# write_owned_instructions <ai> <dest> — write_instructions, after moving aside a <dest> that sync did not write
+write_owned_instructions() {
+    local ai="$1" dest="$2" backup
+    if { [ -e "$dest" ] || [ -L "$dest" ]; } && ! is_owned_instructions "$dest"; then
+        backup="$dest.pre-djaunt-$(date +%Y%m%d-%H%M%S).bak"
+        mv "$dest" "$backup"
+        warn "$dest was not written by sync — moved it to $backup"
+    fi
+    write_instructions "$ai" "$dest"
+    grep -qxF "$dest" "$INSTRUCTIONS_WRITTEN_LIST" 2>/dev/null || printf '%s\n' "$dest" >> "$INSTRUCTIONS_WRITTEN_LIST"
+}
+
+# ──────────────────────────────────────────────
+# Agent helpers — turn src/agents/<name>/AGENT.md into each CLI's agent format
+# ──────────────────────────────────────────────
+# agent_field <file> <key> — the value of <key> in the frontmatter, without surrounding quotes
+agent_field() {
+    awk -v key="$2" '
+        /^---[[:space:]]*$/ { fences++; if (fences == 2) exit; next }
+        fences == 1 && index($0, key ":") == 1 {
+            value = substr($0, length(key) + 2)
+            sub(/^[[:space:]]+/, "", value)
+            sub(/[[:space:]]+$/, "", value)
+            if (value ~ /^".*"$/) value = substr(value, 2, length(value) - 2)
+            print value
+            exit
+        }
+    ' "$1"
+}
+
+# agent_body <file> — everything after the frontmatter
+agent_body() {
+    awk '/^---[[:space:]]*$/ && fences < 2 { fences++; next } fences >= 2 { print }' "$1"
+}
+
+# codex_model_for <claude model> — empty means the agent runs on the session's model
+codex_model_for() {
+    case "$1" in
+        haiku|sonnet) echo "gpt-6-luna" ;;
+        opus)         echo "gpt-6.3-astra" ;;
+        *)            echo "" ;;
+    esac
+}
+
+# render_codex_agent <AGENT.md> — Codex custom-agent TOML.
+# Format: https://learn.chatgpt.com/docs/agent-configuration/subagents (name, description, developer_instructions required)
+render_codex_agent() {
+    local agent_file="$1" name description model body
+    name="$(agent_field "$agent_file" name)"
+    description="$(agent_field "$agent_file" description)"
+    model="$(codex_model_for "$(agent_field "$agent_file" model)")"
+    body="$(agent_body "$agent_file")"
+    if [[ "$body" == *"'''"* ]]; then
+        warn "$name has ''' in its body, which a TOML literal string cannot hold — skipping" >&2
+        return 1
+    fi
+    description="${description//\\/\\\\}"
+    printf 'name = "%s"\n' "$name"
+    printf 'description = "%s"\n' "${description//\"/\\\"}"
+    [ -z "$model" ] || printf 'model = "%s"\n' "$model"
+    printf "developer_instructions = '''\n%s\n'''\n" "$body"
+}
+
+# antigravity_tools_for <claude tools line> — agy tool names. No line means every tool.
+antigravity_tools_for() {
+    local claude_tools="$1" claude_tool mapped_tools=""
+    if [ -z "$claude_tools" ]; then
+        echo "read_file, edit_file, write_file, run_command, manage_task, search_web"
+        return
+    fi
+    # Drop argument patterns such as Bash(git *): their spaces and globs would split or expand.
+    claude_tools="$(printf '%s' "$claude_tools" | sed 's/([^)]*)//g')"
+    set -f
+    for claude_tool in ${claude_tools//,/ }; do
+        case "$claude_tool" in
+            Read|Glob|Grep)     mapped_tools="$mapped_tools read_file" ;;
+            Edit|MultiEdit)     mapped_tools="$mapped_tools edit_file" ;;
+            Write)              mapped_tools="$mapped_tools write_file" ;;
+            Bash)               mapped_tools="$mapped_tools run_command manage_task" ;;
+            WebSearch|WebFetch) mapped_tools="$mapped_tools search_web" ;;
+        esac
+    done
+    set +f
+    if [ -z "$mapped_tools" ]; then
+        warn "no agy tool matches \"$1\" — the agent gets no tools" >&2
+        return
+    fi
+    printf '%s\n' $mapped_tools | awk '!seen[$0]++' | paste -sd, - | sed 's/,/, /g'
+}
+
+# render_antigravity_agent <AGENT.md> — agy subagent markdown. The account has one model family, so every agent inherits it.
+render_antigravity_agent() {
+    local agent_file="$1" description
+    description="$(agent_field "$agent_file" description)"
+    printf -- '---\n'
+    printf 'name: %s\n' "$(agent_field "$agent_file" name)"
+    printf 'description: "%s"\n' "${description//\"/\\\"}"
+    printf 'subagent: true\nmainAgent: false\n'
+    printf 'tools: [%s]\n' "$(antigravity_tools_for "$(agent_field "$agent_file" tools)")"
+    printf 'model: inherit\n'
+    printf -- '---\n'
+    agent_body "$agent_file"
+}
+
+# sync_generated_agents <dest dir> <extension> <owned list> <render function>
+#   Writes one file per agent. Removes files an earlier sync wrote whose agent is gone. Never touches files sync did not write.
+sync_generated_agents() {
+    local dest_dir="$1" extension="$2" owned_list="$3" render_agent="$4"
+    local owned_name agent_file agent_name dest generated_names=""
+    mkdir -p "$dest_dir"
+    while IFS= read -r owned_name; do
+        [ -n "$owned_name" ] || continue
+        if [ ! -f "$AGENTS_DIR/agents/${owned_name%."$extension"}/AGENT.md" ]; then
+            rm -f "$dest_dir/$owned_name"
+            ok "Removed stale agent $dest_dir/$owned_name"
+        fi
+    done < <(cat "$owned_list" 2>/dev/null || true)
+
+    for agent_file in "$AGENTS_DIR"/agents/*/AGENT.md; do
+        [ -f "$agent_file" ] || continue
+        agent_name="$(basename "$(dirname "$agent_file")")"
+        dest="$dest_dir/$agent_name.$extension"
+        if [ -e "$dest" ] && ! grep -qxF "$agent_name.$extension" "$owned_list" 2>/dev/null; then
+            warn "$dest belongs to something else — skipping $agent_name"
+            continue
+        fi
+        if ! "$render_agent" "$agent_file" > "$dest"; then
+            rm -f "$dest"
+            continue
+        fi
+        generated_names="${generated_names}${agent_name}.${extension}"$'\n'
+        ok "  Agent: $agent_name → $dest"
+    done
+    printf '%s' "$generated_names" > "$owned_list"
+}
+
 # ──────────────────────────────────────────────
 # Budget gate — refuse to deploy oversized instruction files
 # ──────────────────────────────────────────────
@@ -228,8 +412,8 @@ fi
 if [ -d "$HOME/.claude" ]; then
     log "~/.claude detected — configuring for Claude Code …"
 
-    link_file "$AGENTS_DIR/AGENTS.md" "$HOME/.claude/CLAUDE.md"
-    ok "Linked ~/.agents/AGENTS.md → ~/.claude/CLAUDE.md"
+    write_instructions claude "$HOME/.claude/CLAUDE.md"
+    ok "Wrote the Claude header + ~/.agents/AGENTS.md → ~/.claude/CLAUDE.md"
 
     # ~/.claude/skills also holds other repos' skills, so link one skill at a time and never point the
     # directory into this repo: anything another installer writes there would land in this public repo.
@@ -345,76 +529,37 @@ else
 fi
 
 # ──────────────────────────────────────────────
-# 4. Wire up ~/.gemini (Gemini CLI)
-#    Assembles a single GEMINI.md by inlining all skills and agents.
+# 4. Wire up ~/.codex (Codex CLI)
+#    Codex reads skills from ~/.agents/skills itself, so only instructions and agents are written.
 # ──────────────────────────────────────────────
-if [ -d "$HOME/.gemini" ]; then
-    log "Gemini CLI detected — assembling ~/.gemini/GEMINI.md …"
+if [ -d "$HOME/.codex" ]; then
+    log "~/.codex detected — configuring for Codex …"
 
-    GEMINI_MD="$HOME/.gemini/GEMINI.md"
-    cp "$REPO_ROOT/src/AGENTS.md" "$GEMINI_MD"
-    printf '\n\n---\n\n# SKILLS\n\n' >> "$GEMINI_MD"
+    write_owned_instructions codex "$HOME/.codex/AGENTS.md"
+    ok "Wrote the Codex header + ~/.agents/AGENTS.md → ~/.codex/AGENTS.md"
 
-    meta_field() {
-        local file="$1" field="$2"
-        grep "^$field:" "$file" | cut -d':' -f2- | sed 's/^ *//' || true
-    }
-
-    skill_body() {
-        local file="$1"
-        awk '/^---$/{if(++n==2){found=1;next}} found{print}' "$file"
-    }
-
-    # inline_entries <source_dir> <entry_file> <label> — append each <source_dir>/<name>/<entry_file> that has a gemini.meta
-    inline_entries() {
-        local source_dir="$1" entry_file_name="$2" label="$3" entry_dir entry_file meta_file name trigger notes
-        while IFS= read -r -d '' entry_dir; do
-            entry_file="$entry_dir/$entry_file_name"
-            meta_file="$entry_dir/gemini.meta"
-
-            if [ -f "$entry_file" ] && [ -f "$meta_file" ]; then
-                name=$(basename "$entry_dir")
-                trigger=$(meta_field "$meta_file" "trigger")
-                notes=$(meta_field "$meta_file" "notes")
-
-                printf '## %s: %s\n\n%s\n\n' "$label" "$name" "$trigger" >> "$GEMINI_MD"
-                if [ -n "$notes" ]; then
-                    printf '> **Note:** %s\n\n' "$notes" >> "$GEMINI_MD"
-                fi
-                skill_body "$entry_file" >> "$GEMINI_MD"
-                if [ -f "$entry_dir/reference.md" ]; then
-                    printf '\n\n' >> "$GEMINI_MD"
-                    cat "$entry_dir/reference.md" >> "$GEMINI_MD"
-                fi
-                printf '\n---\n\n' >> "$GEMINI_MD"
-
-                ok "  Inlined $(printf '%s' "$label" | tr '[:upper:]' '[:lower:]'): $name"
-            fi
-        done < <(find "$source_dir" -maxdepth 1 -mindepth 1 -type d -print0 | sort -z)
-    }
-
-    # has_gemini_entries <source_dir> <entry_file> — true when any <source_dir>/<name>/ has <entry_file> and gemini.meta
-    has_gemini_entries() {
-        local source_dir="$1" entry_file_name="$2" entry_dir
-        for entry_dir in "$source_dir"/*/; do
-            [ -f "$entry_dir$entry_file_name" ] && [ -f "${entry_dir}gemini.meta" ] && return 0
-        done
-        return 1
-    }
-
-    inline_entries "$SKILLS_DIR" SKILL.md Skill
-    if has_gemini_entries "$AGENT_SOURCES_DIR" AGENT.md; then
-        printf '\n# AGENTS\n\n' >> "$GEMINI_MD"
-        inline_entries "$AGENT_SOURCES_DIR" AGENT.md Agent
-    fi
-
-    ok "Gemini CLI GEMINI.md assembled"
+    sync_generated_agents "$HOME/.codex/agents" toml "$AGENTS_DIR/codex-agents-generated.txt" render_codex_agent
 else
-    warn "~/.gemini not found — skipping Gemini CLI setup"
+    warn "~/.codex not found — skipping Codex setup"
 fi
 
 # ──────────────────────────────────────────────
-# 5. Companion tools (tools/*.md)
+# 5. Wire up ~/.gemini (Antigravity CLI)
+#    agy reads skills from ~/.agents/skills itself, so only instructions and agents are written.
+# ──────────────────────────────────────────────
+if [ -d "$HOME/.gemini" ]; then
+    log "~/.gemini detected — configuring for Antigravity …"
+
+    write_instructions antigravity "$HOME/.gemini/GEMINI.md"
+    ok "Wrote the Antigravity header + ~/.agents/AGENTS.md → ~/.gemini/GEMINI.md"
+
+    sync_generated_agents "$HOME/.gemini/config/agents" md "$AGENTS_DIR/antigravity-agents-generated.txt" render_antigravity_agent
+else
+    warn "~/.gemini not found — skipping Antigravity setup"
+fi
+
+# ──────────────────────────────────────────────
+# 6. Companion tools (tools/*.md)
 #    Each file in tools/ describes one repo outside this one: frontmatter
 #    for sync, docs for humans. Format: tools/README.md. Each repo is cloned
 #    under $DJAUNT_SRC_DIR, fast-forwarded to origin, and installed only
@@ -695,11 +840,16 @@ sync_tool() {
     sync_agent_doc "$file" "$name"
 }
 
-for tool_file in "$REPO_ROOT"/tools/*.md; do
-    if [ -f "$tool_file" ] && [ "$(basename "$tool_file")" != "README.md" ]; then
-        sync_tool "$tool_file"
-    fi
-done
+# scripts/test-sync.sh sets DJAUNT_SYNC_SKIP_TOOLS=1 so a test run clones and installs nothing.
+if [ "${DJAUNT_SYNC_SKIP_TOOLS:-}" = 1 ]; then
+    warn "DJAUNT_SYNC_SKIP_TOOLS=1 — skipping companion tools"
+else
+    for tool_file in "$REPO_ROOT"/tools/*.md; do
+        if [ -f "$tool_file" ] && [ "$(basename "$tool_file")" != "README.md" ]; then
+            sync_tool "$tool_file"
+        fi
+    done
+fi
 
 echo ""
 log "Summary: $COUNT_DOTAGENTS dotagents, $COUNT_EXTENSIONS extensions, $COUNT_SKILLS skills, $COUNT_AGENTS agents"

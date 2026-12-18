@@ -1,2 +1,0 @@
-trigger: When the user types /djt-connect, or says another session or agent has context this one needs and asks to connect, consult, pair, or hand off to it, always execute the following workflow exactly.
-notes: Gemini has no SendMessage, ListAgents, or Monitor. Use the file inbox in reference.md for every thread. Wait with a background shell until loop. To wake a Claude peer, ask the user to tell it in its own terminal to read the thread dir and reply per the brief. Keep the envelope, progress line, stop rules, and security rules. Never relay approvals.
