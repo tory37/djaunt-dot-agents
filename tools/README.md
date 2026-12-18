@@ -15,7 +15,7 @@ Everything this setup depends on that lives outside this repo. One file per comp
 | [`web-interface-guidelines.md`](web-interface-guidelines.md) | `vercel-labs/web-interface-guidelines` | Web interface rules, read by agents | macOS, Linux, Windows |
 | [`trailofbits-skills.md`](trailofbits-skills.md) | `trailofbits/skills` | Testing and secure-code rule packs, read by agents (CC-BY-SA) | macOS, Linux, Windows |
 | [`djaunt-work.md`](djaunt-work.md) | `tory37/djaunt-work` | Private resume source and drafter | macOS, Linux, Windows |
-| [`djaunt-work-main.md`](djaunt-work-main.md) | `tory37/djaunt-work` | Clean clone of `main` with the career ledger, read by `/djt-close-out` | macOS, Linux, Windows |
+| [`djaunt-work-main.md`](djaunt-work-main.md) | `tory37/djaunt-work` | Detached worktree of `djaunt-work` at `origin/main`, where `/djt-close-out` commits the career ledger | macOS, Linux, Windows |
 
 ## How sync reads a tool file
 
@@ -30,7 +30,8 @@ Sync clones the repo to `$DJAUNT_SRC_DIR/<repo name>`. `DJAUNT_SRC_DIR` is requi
 | `name` | yes | Tool name. Also the stamp name. |
 | `repo` | yes | GitHub `owner/name`. |
 | `platforms` | yes | Space-separated platform names: `darwin`, `linux`, `windows`. Sync maps Git Bash, MSYS, and Cygwin to `windows`. It skips the tool on any other platform. |
-| `kind` | yes | `command` runs `install` lines. `vsix` installs the latest release as an editor extension. `clone` only clones and fast-forwards, for repos the agent reads, such as rule packs. |
+| `kind` | yes | `command` runs `install` lines. `vsix` installs the latest release as an editor extension. `clone` only clones and fast-forwards, for repos the agent reads, such as rule packs. `worktree` adds a detached worktree of another tool's clone at `origin/main`. |
+| `worktree-of` | `worktree` | Directory name under `$DJAUNT_SRC_DIR` of the clone the worktree belongs to. |
 | `clone-name` | no | Directory name under `$DJAUNT_SRC_DIR`, when the repo name is too generic. |
 | `requires` | no | A command the tool needs. Sync installs it when missing, using the recipe in `tools/prerequisites.txt` (winget on Windows, brew on macOS, apt, dnf, or pacman on Linux). To support a new command, add its recipe there. |
 | `requires-hint` | no | Shown when `requires` is missing and sync could not install it. |

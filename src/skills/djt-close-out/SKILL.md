@@ -27,7 +27,7 @@ Read what a session did and decide whether the career ledger should change. Most
 
 ## Flow
 
-1. **Preflight.** Confirm the ledger exists. If not, tell Tory to run sync and stop. If `git -C <djaunt-work-main> status --porcelain` shows the ledger modified, stop and ask.
+1. **Preflight.** `djaunt-work-main` is a worktree with a detached HEAD. Confirm the ledger exists. If not, tell Tory to run sync and stop. If `git -C <djaunt-work-main> status --porcelain` shows the ledger modified, stop and ask. Then `git -C <djaunt-work-main> fetch origin` and `git -C <djaunt-work-main> rebase origin/main`. Rebase keeps another session's unpushed ledger commits. Never `reset --hard`.
 2. **List mode.** For `list`, run `list-sessions.sh` and show the 10 oldest rows: date, project, size, id, title. Stop.
    **Batch mode.** For `next N`, take the N oldest rows, skipping the session you are running in. Run step 3 for each, at most 2 digest subagents at a time. Then run steps 4 and 5 in date order, judging each session against the ledger as the earlier ones already changed it. Step 6 shows one line per session (date, project, outcome) and the diff table for the sessions that change anything. One yes covers the batch. Steps 7 to 9 run once: write, log every session, lint, and commit `Update career ledger from <first date> to <last date> sessions`.
 3. **Get the work summary.**
@@ -42,7 +42,7 @@ Read what a session did and decide whether the career ledger should change. Most
    Ask for a yes. Tory may edit lines or levels first.
 7. **Write** on yes. Apply the edits and append to `## Ingested sessions`: `- <today> | <session-id> | <project> | changed` or `| no change`. `<project>` is the last folder of the session's working directory, as `list` shows it. A no-change run is logged too, so `list` skips it.
 8. **Lint.** Run `lint-ledger.sh`. On failure, fix and re-show the diff.
-9. **Commit** in `djaunt-work-main`: `Update career ledger from <session date> <project> session` (or `Log <date> session as no change`). Then push `main` without asking: Tory has approved every ledger push. Never force-push. Check `git log origin/main..HEAD` first; if it holds anything but ledger commits, stop and ask.
+9. **Commit** in `djaunt-work-main`: `Update career ledger from <session date> <project> session` (or `Log <date> session as no change`). Then push without asking: Tory has approved every ledger push. Check `git log origin/main..HEAD` first; if it holds anything but ledger commits, stop and ask. Push every unpushed ledger commit, whichever session made it: `git push origin HEAD:main`. If the push is rejected, fetch, rebase onto `origin/main`, and retry once. Never force-push.
 10. **Report** in 2 lines: commit hash and whether it pushed, and what changed or "no change".
 
 ## Rules
