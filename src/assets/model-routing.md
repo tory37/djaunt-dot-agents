@@ -24,9 +24,9 @@ There is no availability check. Trying is the check.
 
 | Job | Why |
 |---|---|
-| Fixing bugs from screenshots in a real repo | SWE-bench Multimodal: Opus about 70% vs Astra 43% |
-| Long agent tasks, orchestration | [LiveBench](https://intelligence.ai/leaderboard) agentic: Fable 82.9 vs Astra 74.4 |
-| Code review, writing, docs | Claude leads on recall and graded writing |
+| Fixing bugs from screenshots in a real repo | [Vals SWE-bench Multimodal](https://www.vals.ai/models/openai_gpt-6.3-astra), 2026-12: Opus 5.5 about 70% vs Astra 43% |
+| Long agent tasks, orchestration | [LiveBench](https://intelligence.ai/leaderboard) agentic, 2026-12: Fable 82.9 vs Astra 74.4 |
+| Code review, writing, docs | [Creative writing board](https://arena.ai/leaderboard/text/creative-writing), [code review study](https://coderabbit.ai/blog/gpt-6-3-astra-code-review), 2026-12 |
 | Wiring, tests, git, verification | Needs the session's context |
 
 ## Adding a model

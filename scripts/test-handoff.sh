@@ -37,6 +37,7 @@ cat > "$FAKE_BIN/codex" <<'FAKE'
 printf '%s\n' "$@" > "$FAKE_ARGS_FILE"
 if [ "${FAKE_CODEX_FAILS:-}" = 1 ]; then exit 1; fi
 if [ "${FAKE_CODEX_IDLE:-}" = 1 ]; then exit 0; fi
+if [ "${FAKE_CODEX_HANGS:-}" = 1 ]; then sleep 30; exit 0; fi
 worktree=""; result=""
 while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -48,6 +49,10 @@ done
 cat > /dev/null
 echo "<html></html>" > "$worktree/page.html"
 echo "Built page.html" > "$result"
+if [ "${FAKE_CODEX_COMMITS:-}" = 1 ]; then
+    git -C "$worktree" add page.html
+    git -C "$worktree" -c user.name=test -c user.email=test@example.com commit -q -m "Add page"
+fi
 FAKE
 chmod +x "$FAKE_BIN/codex"
 export FAKE_ARGS_FILE="$WORK_DIR/codex-args"
@@ -63,7 +68,8 @@ expect "success exits 0" 0 "$?"
 expect "the model wrote into the worktree" yes "$([ -f "$TARGET_REPO-handoff-page/page.html" ] && echo yes || echo no)"
 expect "the work is on its own branch" handoff/page "$(git -C "$TARGET_REPO-handoff-page" branch --show-current)"
 expect "the target checkout is untouched" no "$([ -f "$TARGET_REPO/page.html" ] && echo yes || echo no)"
-expect "the summary path is printed" "result: $TARGET_REPO-handoff-page.result.md" "$(grep '^result:' "$WORK_DIR/out")"
+summary_path="$(sed -n 's/^result: //p' "$WORK_DIR/out")"
+expect "the summary is kept in the worktree's git folder" "Built page.html" "$(cat "$summary_path" 2>/dev/null)"
 expect "the model works in the worktree" "$TARGET_REPO-handoff-page" "$(grep -A1 -x -- -C "$FAKE_ARGS_FILE" | tail -n 1)"
 expect "the image is passed" ref.png "$(grep -A1 -x -- -i "$FAKE_ARGS_FILE" | tail -n 1)"
 
@@ -73,6 +79,21 @@ expect "model failure exits 4" 4 "$?"
 FAKE_CODEX_IDLE=1 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" idle "$BRIEF" >/dev/null 2>&1
 expect "a model that changes nothing exits 4" 4 "$?"
 expect "approvals never block the run" yes "$(grep -qx -- --dangerously-bypass-approvals-and-sandbox "$FAKE_ARGS_FILE" && echo yes || echo no)"
+
+PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" no-image "$BRIEF" >/dev/null 2>&1
+expect "a run with no images exits 0" 0 "$?"
+
+FAKE_CODEX_COMMITS=1 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" committed "$BRIEF" >/dev/null 2>&1
+expect "a model that commits its work exits 0" 0 "$?"
+
+FAKE_CODEX_HANGS=1 HANDOFF_TIMEOUT_SECONDS=2 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" hung "$BRIEF" >/dev/null 2>&1
+expect "a model that runs past the timeout exits 4" 4 "$?"
+
+PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" ../escape "$BRIEF" >/dev/null 2>&1
+expect "a name with a path in it exits 2" 2 "$?"
+
+PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" page "$BRIEF" >/dev/null 2>&1
+expect "a name already used exits 2" 2 "$?"
 
 bash "$HANDOFF_SCRIPT" "$TARGET_REPO" >/dev/null 2>&1
 expect "a bad call exits 2" 2 "$?"
