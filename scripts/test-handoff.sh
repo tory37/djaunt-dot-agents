@@ -37,7 +37,12 @@ cat > "$FAKE_BIN/codex" <<'FAKE'
 printf '%s\n' "$@" > "$FAKE_ARGS_FILE"
 if [ "${FAKE_CODEX_FAILS:-}" = 1 ]; then exit 1; fi
 if [ "${FAKE_CODEX_IDLE:-}" = 1 ]; then exit 0; fi
-if [ "${FAKE_CODEX_HANGS:-}" = 1 ]; then sleep 30; exit 0; fi
+if [ "${FAKE_CODEX_HANGS:-}" = 1 ]; then
+    sleep 30 &
+    echo "$$ $!" > "${FAKE_PIDS_FILE:-/dev/null}"
+    wait
+    exit 0
+fi
 worktree=""; result=""
 while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -88,6 +93,21 @@ expect "a model that commits its work exits 0" 0 "$?"
 
 FAKE_CODEX_HANGS=1 HANDOFF_TIMEOUT_SECONDS=2 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" hung "$BRIEF" >/dev/null 2>&1
 expect "a model that runs past the timeout exits 4" 4 "$?"
+
+export FAKE_PIDS_FILE="$WORK_DIR/codex-pids"
+FAKE_CODEX_HANGS=1 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" interrupted "$BRIEF" >/dev/null 2>&1 &
+handoff_pid=$!
+for _ in $(seq 50); do [ -s "$FAKE_PIDS_FILE" ] && break; sleep 0.1; done
+kill -TERM "$handoff_pid"
+wait "$handoff_pid"
+expect "an interrupted handoff exits 4" 4 "$?"
+sleep 1
+surviving_pids=""
+for codex_process_pid in $(cat "$FAKE_PIDS_FILE"); do
+    kill -0 "$codex_process_pid" 2>/dev/null && surviving_pids="$surviving_pids $codex_process_pid"
+done
+expect "an interrupted handoff leaves no codex process behind" "" "$surviving_pids"
+unset FAKE_PIDS_FILE
 
 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" ../escape "$BRIEF" >/dev/null 2>&1
 expect "a name with a path in it exits 2" 2 "$?"

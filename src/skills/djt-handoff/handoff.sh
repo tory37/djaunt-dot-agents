@@ -59,12 +59,17 @@ if command -v timeout >/dev/null 2>&1; then
     run_with_timeout=(timeout "$HANDOFF_TIMEOUT_SECONDS")
 fi
 
-if ! ${run_with_timeout[@]+"${run_with_timeout[@]}"} codex exec -m "$HANDOFF_MODEL" -C "$worktree" \
-        --dangerously-bypass-approvals-and-sandbox -c model_reasoning_effort="$HANDOFF_EFFORT" \
-        ${image_args[@]+"${image_args[@]}"} -o "$result_file" - < "$brief_file" >&2; then
+${run_with_timeout[@]+"${run_with_timeout[@]}"} codex exec -m "$HANDOFF_MODEL" -C "$worktree" \
+    --dangerously-bypass-approvals-and-sandbox -c model_reasoning_effort="$HANDOFF_EFFORT" \
+    ${image_args[@]+"${image_args[@]}"} -o "$result_file" - < "$brief_file" >&2 &
+codex_pid=$!
+# timeout passes TERM to its whole process group, and Git Bash ends a native child's Windows tree with it.
+trap 'kill -TERM "$codex_pid" 2>/dev/null; echo "handoff: interrupted; worktree kept at $worktree" >&2; exit "$EXIT_MODEL_FAILED"' INT TERM
+if ! wait "$codex_pid"; then
     echo "handoff: $HANDOFF_MODEL failed or timed out; worktree kept at $worktree" >&2
     exit "$EXIT_MODEL_FAILED"
 fi
+trap - INT TERM
 has_uncommitted_changes="$(git -C "$worktree" status --porcelain)"
 if [ -z "$has_uncommitted_changes" ] && [ "$(git -C "$worktree" rev-parse HEAD)" = "$start_commit" ]; then
     echo "handoff: $HANDOFF_MODEL changed nothing; see $result_file" >&2
