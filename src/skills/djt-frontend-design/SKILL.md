@@ -55,6 +55,8 @@ Check contrast ratios and grid alignment arithmetically. Do not eyeball.
 
 ### Step 4 — Execution
 
+In a repo, try `/djt-handoff` first, with the Design Read, the design plan, the hard bans below, and every reference image in the brief. Review its draft against this skill. If the handoff fails, build it yourself as below.
+
 Build the complete, self-contained artifact from `references/boilerplate.html` as the exact skeleton (React + Babel + Tailwind CDN). Never truncate.
 
 ## Hard bans

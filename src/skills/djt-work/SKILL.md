@@ -107,7 +107,7 @@ Wait for explicit approval of the phases.
 2. Write the first test from the table (feature: failing tests for phase 1 only).
 3. Run it. Report the real output.
 4. Write the phase's local test plan with `/djt-test-plan` (see **Two test plans**). Skip it per that section, in one line. Do not ask.
-5. If the phase touches UI, invoke `/djt-frontend-design` before writing it.
+5. If the phase touches UI, invoke `/djt-frontend-design` before writing it. Its build step tries `/djt-handoff` first.
 
 ### 7. Implement, phase by phase
 

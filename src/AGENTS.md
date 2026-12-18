@@ -58,6 +58,7 @@ Work outside the current feature does not go on the current branch. Do it in a n
 - Skip both plans only when the change has no behavior a person can check (pure logic, or a refactor with no behavior change).
 - Never hand-roll either plan.
 - UI/frontend design, build, or audit in a repo always goes through `/djt-frontend-design` before code. This holds inside `/djt-work`, per UI phase. Standalone mocks with no repo use the built-in Artifact Design type instead.
+- Some jobs go to an outside model that does them better: UI, visual design, layout from a reference image, 3D. Before doing one, read `~/.agents/assets/model-routing.md` and try `/djt-handoff`. On any failure, say so in one line and do it yourself.
 
 ## Orchestrator
 
@@ -73,6 +74,7 @@ You plan, delegate, verify, and talk to the user. In the acknowledgment, name ea
 | Review | `general-purpose` | inherit |
 | Investigate, debug | `general-purpose` | inherit |
 | Plan, heavy analysis | `Plan` | inherit |
+| UI, visual design, 3D | `/djt-handoff`, then `general-purpose` | per `model-routing.md` |
 | Implement | `general-purpose` | inherit |
 | Anything else | `general-purpose` | inherit |
 
