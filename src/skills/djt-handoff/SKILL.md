@@ -19,6 +19,9 @@ The routing table is `~/.agents/assets/model-routing.md`. Read it first. Hand of
 3. **Run it** from Git Bash, in the background. It can take many minutes. Set `HANDOFF_MODEL` to the matched row's model:
    `HANDOFF_MODEL=<model> bash ~/.agents/skills/djt-handoff/handoff.sh <repo> <short-name> <brief-file> [image ...]`
    The name is letters, digits, `.`, `_` and `-`, new for each try.
+   From PowerShell, find Git Bash from `git`, because the install drive varies. Never guess `C:\Program Files\Git`. Never use `System32\bash.exe`: that is WSL.
+   `$d = Split-Path (Get-Command git).Source; while ($d -and -not (Test-Path "$d\usr\bin\bash.exe")) { $d = Split-Path $d }; & "$d\usr\bin\bash.exe" -lc "..."`
+   Check the task's first lines once: a missing `bash.exe` still exits 0.
    The model picks the CLI: `gemini-*` runs Antigravity (`agy`), any other model runs Codex. `HANDOFF_CLI=codex|agy` overrides that.
    Run it as a background task (`run_in_background`), so Overseer shows it. Each step the model takes prints a `handoff HH:MM:SS` line on stderr: `run:`, `edit:`, `says:`, `turn done` (only the event type when `jq` is missing). The same lines go to the `handoff-progress.log` the script names first. Read the task output to check on it. Never poll it in a loop.
 4. **Read the exit code.**
