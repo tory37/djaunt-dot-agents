@@ -64,6 +64,15 @@ some_skill_line="$(grep -m 1 -E '^[A-Z].{40,}' "$REPO_ROOT/src/skills/djt-work/S
 expect "GEMINI.md holds no skill body" 0 "$(grep -c -x -F -- "$some_skill_line" "$GEMINI_MD")"
 expect "Codex gets no skill links" no "$(yes_if test -e "$FULL_HOME/.codex/skills")"
 
+missing_skill_count=0
+for skill_file in "$REPO_ROOT"/src/skills/*/SKILL.md; do
+    skill_name="$(basename "$(dirname "$skill_file")")"
+    [ -f "$FULL_HOME/.agents/skills/$skill_name/SKILL.md" ] || ((++missing_skill_count))
+    [ -f "$FULL_HOME/.claude/skills/$skill_name/SKILL.md" ] || ((++missing_skill_count))
+done
+expect "every skill reaches ~/.agents/skills and ~/.claude/skills" 0 "$missing_skill_count"
+expect "djt-model-research reaches Claude" yes "$(yes_if test -f "$FULL_HOME/.claude/skills/djt-model-research/SKILL.md")"
+
 agent_count="$(find "$REPO_ROOT/src/agents" -mindepth 2 -maxdepth 2 -name AGENT.md | wc -l | tr -d ' ')"
 expect "one Codex TOML per agent" "$agent_count" "$(find "$FULL_HOME/.codex/agents" -name '*.toml' | wc -l | tr -d ' ')"
 expect "one Antigravity agent per agent" "$agent_count" "$(find "$FULL_HOME/.gemini/config/agents" -name '*.md' | wc -l | tr -d ' ')"
