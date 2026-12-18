@@ -78,7 +78,7 @@ Layout:
 Every thread, native or file, logs one line per message to `log.md`. Tools such as session monitors parse it, so keep this exact shape: `msg=<n>`, slugs, a plain `->`, the state in capitals, no extra dates or fields.
 
 ```
-# <thread> requester=<slug> peer=<slug> mode=<mode>
+# <thread> requester=<slug> peer=<slug> mode=<mode> peer_kind=<claude|codex|gemini> peer_model=<id>
 - <hh:mm:ss> msg=<n> <from> -> <to> <STATE>: <progress line>
 
 ## Summary
@@ -113,6 +113,23 @@ cd <repo> && GEMINI_CLI_TRUST_WORKSPACE=true gemini --approval-mode auto_edit --
 
 Gemini is untested here. Run these commands once by hand before relying on them.
 
+## Transport 3: Codex peer (file inbox plus a queued wake)
+
+A Codex session takes a message from outside through `codex queue`. A shared local daemon runs the turn, whether or not the session's terminal is still open.
+
+1. **Find the peer.** The user names it, or Overseer shows it. Its id is the session UUID: the `id` in the first line (`session_meta`) of its rollout, `~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<uuid>.jsonl`. Its model is `payload.model` on the last `turn_context` line. The peer slug is the session name, or `codex-<first 8 characters of the id>`.
+2. **Write the brief** as `001-<you>.md` in the thread dir, the same as transport 2. Codex runs with full file access (see `djt-handoff/setup.md` step 3), so it can read and write there.
+3. **Wake it.** Send a short pointer, not the brief. A long brief on the command line breaks on Windows.
+
+   ```bash
+   codex app-server daemon start < /dev/null > /dev/null
+   codex queue --thread <uuid> --resume < /dev/null \
+     --message "[connect thread=<id>] Read $(cygpath -m ~/.agents/inbox/<thread>)/<NNN>-<you>.md and reply per the brief there."
+   ```
+
+   `daemon start` does nothing when the daemon already runs. Without the daemon, `queue` only stores the message and prints "could not resume thread".
+4. **Wait** with the transport 2 watcher. The peer writes `NNN-<peer>.md` by the receiver rules. Wake it again with each later message.
+
 ## Manual terminal wake (last resort, user-run)
 
 If a peer has no watcher and the user wants it woken from here, give the user these commands. Do not run them yourself.
@@ -140,6 +157,7 @@ tmux send-keys -t <pane> Enter                # separate key: Claude drops an En
 | Two `ListAgents` rows share the name | Duplicate session names | Use the `name [ref]` form from the listing |
 | Peer not listed | Peer is on another machine, in the cloud, or not running | Not supported. Ask the user to open it here |
 | Idle notice "expired" | Peer stayed busy or exited | Stop rule 7. Ask the user |
+| Codex: "could not resume thread" | No Codex daemon running | Run `codex app-server daemon start`, then queue again with `--resume`. The stored message runs first |
 
 ## Worked example
 

@@ -38,11 +38,12 @@ Default mode is `consult`. Only one session writes to a path. Name it in the bri
 
 - Claude peer on this machine: call `ListAgents`. Match the name. If two rows match, use the `[ref]` form. If none match, show the list and ask.
 - Gemini peer, or native messaging fails: use the file inbox (transport 2 in `reference.md`).
+- Codex peer: find its session id and model, then use the file inbox with a Codex wake (transport 3 in `reference.md`).
 - A session on another machine or in the cloud: say it is not supported and stop.
 
 ### 2. Preflight
 
-1. Make the thread id: `<yyyymmdd-hhmm>-<short-slug>`. Create `~/.agents/inbox/<thread>/` with `log.md`. Its first line is `# <thread> requester=<your slug> peer=<peer slug> mode=<mode>`.
+1. Make the thread id: `<yyyymmdd-hhmm>-<short-slug>`. Create `~/.agents/inbox/<thread>/` with `log.md`. Its first line is `# <thread> requester=<your slug> peer=<peer slug> mode=<mode> peer_kind=<claude|codex|gemini>`, plus ` peer_model=<id>` when the model is known.
 2. Warn the user once: "If the peer runs in a different permission mode, it holds my messages for approval and drops them after 5 minutes. Approve in that terminal, or run `/config` there to accept messages from other sessions." The mode cannot be read from here, so never claim it matches.
 3. Never change any settings yourself.
 
