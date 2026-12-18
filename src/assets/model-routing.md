@@ -13,12 +13,12 @@ There is no availability check. Trying is the check.
 
 ## Routed jobs
 
-| Job | Model | Evidence (checked 2026-12-17) | Certainty |
-|---|---|---|---|
-| Front-end UI, web pages, components | `gpt-6.3-astra` | [WebDev Arena](https://arena.ai/leaderboard/code/webdev): 1,949 vs Opus 5.5 1,818 | Confirmed |
-| Visual polish, styling, theming | `gpt-6.3-astra` | [Frontend board](https://arena.ai/leaderboard/code/webdev/frontend), [Intelligence index](https://intelligence.ai/leaderboard): 62 vs Fable 54 | Confirmed |
-| Layout or art from a reference image | `gpt-6.3-astra` | [Reference-based design](https://arena.ai/leaderboard/code/webdev/reference-based-design): 1,994 vs 1,842 | Confirmed |
-| 3D models, WebGL, shaders, game visuals | `gpt-6.3-astra` | [3D board](https://arena.ai/leaderboard/code/webdev/3d): 2,070 vs Fable 1,914. No shader-only benchmark | Confirmed |
+| Job | Model | Evidence | Certainty | Checked |
+|---|---|---|---|---|
+| Front-end UI, web pages, components | `gpt-6.3-astra` | [WebDev Arena](https://arena.ai/leaderboard/code/webdev): 1,949 vs Opus 5.5 1,818 | Confirmed | 2026-12-17 |
+| Visual polish, styling, theming | `gpt-6.3-astra` | [Frontend board](https://arena.ai/leaderboard/code/webdev/frontend), [Intelligence index](https://intelligence.ai/leaderboard): 62 vs Fable 54 | Confirmed | 2026-12-17 |
+| Layout or art from a reference image | `gpt-6.3-astra` | [Reference-based design](https://arena.ai/leaderboard/code/webdev/reference-based-design): 1,994 vs 1,842 | Confirmed | 2026-12-17 |
+| 3D models, WebGL, shaders, game visuals | `gpt-6.3-astra` | [3D board](https://arena.ai/leaderboard/code/webdev/3d): 2,070 vs Fable 1,914. No shader-only benchmark | Confirmed | 2026-12-17 |
 
 ## Kept by the agent
 
@@ -31,4 +31,8 @@ There is no availability check. Trying is the check.
 
 ## Adding a model
 
-Add a row only with a dated benchmark source. Remove a row when newer evidence reverses it. The row's model is what a handoff runs. The default in `djt-handoff/handoff.sh` is only a fallback.
+Add a row only with a dated benchmark source. Remove a row when newer evidence reverses it.
+
+A routed row whose Checked date is more than 90 days old still routes. Tell the user in one line that it is due for a re-check. A re-check opens the row's sources again and updates the scores and the date.
+
+Gemini leads on long video, OCR and research accuracy. Its rows wait until `djt-handoff` can drive the Gemini CLI. The row's model is what a handoff runs. The default in `djt-handoff/handoff.sh` is only a fallback.
