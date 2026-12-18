@@ -105,22 +105,54 @@ progress_done_marker="$worktree_git_dir/handoff-progress.done"
 events_file="$worktree_git_dir/handoff-events.jsonl"
 rm -f "$progress_done_marker"
 
+remove_agy_input() {
+    if [ "$handoff_cli" = agy ]; then
+        rm -rf "${worktree:?}/$AGY_INPUT_FOLDER"
+    fi
+}
+
+# discard_worktree_and_exit <message> — for a bad call found after the worktree exists, so the name stays free
+discard_worktree_and_exit() {
+    echo "handoff: $1" >&2
+    trap - EXIT
+    git -C "$repo" worktree remove --force "$worktree" >/dev/null 2>&1
+    git -C "$repo" branch -D "$branch" >/dev/null 2>&1
+    exit "$EXIT_BAD_CALL"
+}
+
 image_args=()
 if [ "$handoff_cli" = codex ]; then
     for image in "$@"; do
         image_args+=(-i "$image")
     done
 else
+    if [ -e "$worktree/$AGY_INPUT_FOLDER" ]; then
+        discard_worktree_and_exit "the repo already has $AGY_INPUT_FOLDER, which agy needs for its input; rename it first"
+    fi
+    exclude_file="$(git -C "$worktree" rev-parse --git-path info/exclude)"
+    case "$exclude_file" in
+        /*|[A-Za-z]:*) ;;
+        *) exclude_file="$worktree/$exclude_file" ;;
+    esac
+    mkdir -p "$(dirname "$exclude_file")"
+    grep -qxF "$AGY_INPUT_FOLDER/" "$exclude_file" 2>/dev/null || printf '%s/\n' "$AGY_INPUT_FOLDER" >> "$exclude_file"
+
     # agy takes neither a prompt on stdin nor an image flag, so the brief and images go into the worktree.
     mkdir -p "$worktree/$AGY_INPUT_FOLDER"
+    trap remove_agy_input EXIT
     {
         cat "$brief_file"
         if [ "$#" -gt 0 ]; then
             printf '\nReference images:\n'
         fi
+        image_index=0
         for image in "$@"; do
-            cp "$image" "$worktree/$AGY_INPUT_FOLDER/"
-            printf -- '- %s/%s\n' "$AGY_INPUT_FOLDER" "$(basename "$image")"
+            ((++image_index))
+            image_copy_name="$image_index-$(basename "$image")"
+            if ! cp "$image" "$worktree/$AGY_INPUT_FOLDER/$image_copy_name"; then
+                discard_worktree_and_exit "could not copy image: $image"
+            fi
+            printf -- '- %s/%s\n' "$AGY_INPUT_FOLDER" "$image_copy_name"
         done
     } > "$worktree/$AGY_INPUT_FOLDER/brief.md"
 fi
@@ -156,9 +188,11 @@ describe_codex_events() {
 # so the parser joins the deltas and names each tool step once.
 describe_agy_events() {
     if ! command -v jq >/dev/null 2>&1; then
-        sed -un 's/^{"event":"\([a-z_]*\)".*/\1/p'
+        sed -un -e '/^{"event":"result"/{s/.*/turn done/p;d;}' \
+            -e '/"step_type":"tool"/{/"state":"DONE"/s/.*"tool_name":"\([A-Za-z_]*\)".*/tool: \1/p;}'
         return
     fi
+    # A field of an unexpected type fails only its own line: the state before that line is kept.
     jq -nrR --unbuffered '
         def short: tostring | gsub("^\\s+|\\s+$"; "") | gsub("\\s+"; " ") | .[0:120];
         def describe_tool($step):
@@ -168,7 +202,7 @@ describe_agy_events() {
                 "edit: \($parameters.Path // $parameters.TargetFile // $parameters.AbsolutePath // "?" | short)"
             else "tool: \($step.tool_name // "?")" end;
         foreach (inputs | fromjson? | objects) as $event ({seen_tools: {}, reply_text: {}, line: null};
-            .line = null |
+            (.line = null) as $state | $state | try (
             if $event.event == "step_update" then
                 ($event.step_update // {}) as $step |
                 ($step.step_index | tostring) as $step_key |
@@ -181,8 +215,14 @@ describe_agy_events() {
                     if $step.state == "DONE" and $reply != "" then .line = "says: \($reply)" else . end
                 else . end
             elif $event.event == "result" then .line = "turn done"
-            else . end;
+            else . end) catch $state;
             .line // empty)' 2>/dev/null
+}
+
+# drain_after <parser> — run the parser, then keep reading if it dies, so the writer never gets SIGPIPE
+drain_after() {
+    "$1"
+    cat > /dev/null
 }
 
 write_agy_result() {
@@ -206,15 +246,15 @@ stamp_progress_lines() {
 echo "handoff: progress in $progress_file" >&2
 # Fd 3 carries the model's events. A fixed fd and a done marker, not {var}> or a wait on the writer: macOS ships bash 3.2.
 if [ "$handoff_cli" = codex ]; then
-    exec 3> >(describe_codex_events | stamp_progress_lines; touch "$progress_done_marker")
+    exec 3> >(drain_after describe_codex_events | stamp_progress_lines; touch "$progress_done_marker")
 else
-    exec 3> >(tee "$events_file" | describe_agy_events | stamp_progress_lines; touch "$progress_done_marker")
+    exec 3> >(tee "$events_file" | drain_after describe_agy_events | stamp_progress_lines; touch "$progress_done_marker")
 fi
 
 model_pid=""
 watchdog_pid=""
 # timeout passes TERM to its whole process group, and Git Bash ends a native child's Windows tree with it.
-trap '[ -n "$watchdog_pid" ] && kill "$watchdog_pid" 2>/dev/null; [ -n "$model_pid" ] && kill -TERM "$model_pid" 2>/dev/null; echo "handoff: interrupted; worktree kept at $worktree" >&2; exit "$EXIT_MODEL_FAILED"' INT TERM
+trap '[ -n "$watchdog_pid" ] && kill "$watchdog_pid" 2>/dev/null; [ -n "$model_pid" ] && kill -TERM "$model_pid" 2>/dev/null; remove_agy_input; echo "handoff: interrupted; worktree kept at $worktree" >&2; exit "$EXIT_MODEL_FAILED"' INT TERM
 if [ "$handoff_cli" = codex ]; then
     ${run_with_timeout[@]+"${run_with_timeout[@]}"} codex exec --json -m "$HANDOFF_MODEL" -C "$worktree" -c model_reasoning_effort="$HANDOFF_EFFORT" \
         ${image_args[@]+"${image_args[@]}"} -o "$result_file" - < "$brief_file" >&3 &
@@ -249,15 +289,18 @@ for _ in $(seq 50); do
 done
 if [ "$handoff_cli" = agy ]; then
     write_agy_result
-    rm -rf "${worktree:?}/$AGY_INPUT_FOLDER"
+    remove_agy_input
 fi
 if [ "$model_exit_code" -ne 0 ] || [ -f "$watchdog_fired_marker" ]; then
     echo "handoff: $HANDOFF_MODEL failed or timed out; worktree kept at $worktree" >&2
     exit "$EXIT_MODEL_FAILED"
 fi
 # agy reports SUCCESS even when the job failed, so a real change is the only proof of work.
-has_uncommitted_changes="$(git -C "$worktree" status --porcelain)"
-if [ -z "$has_uncommitted_changes" ] && [ "$(git -C "$worktree" rev-parse HEAD)" = "$start_commit" ]; then
+work_paths=(-- . ":(exclude)$AGY_INPUT_FOLDER")
+uncommitted_work="$(git -C "$worktree" status --porcelain "${work_paths[@]}")"
+committed_work="$(git -C "$worktree" diff --name-only "$start_commit" HEAD "${work_paths[@]}")"
+committed_input="$(git -C "$worktree" diff --name-only "$start_commit" HEAD -- "$AGY_INPUT_FOLDER" | paste -sd' ' -)"
+if [ -z "$uncommitted_work" ] && [ -z "$committed_work" ]; then
     echo "handoff: $HANDOFF_MODEL changed nothing; see $result_file" >&2
     exit "$EXIT_MODEL_FAILED"
 fi
@@ -265,3 +308,6 @@ fi
 echo "worktree: $worktree"
 echo "branch: $branch"
 echo "result: $result_file"
+if [ -n "$committed_input" ]; then
+    echo "warning: the branch commits $AGY_INPUT_FOLDER input files; drop them before merging: $committed_input"
+fi

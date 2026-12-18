@@ -8,7 +8,7 @@ trigger: /djt-model-research
 
 Answer one question: **for each job, which AI and which model does it best, on the models this account actually has?**
 
-The rules live in `~/.agents/assets/model-routing.md` (job to AI and model) and `~/.agents/assets/ai-roster.md` (role to subagent and model, per AI). This skill proposes changes to both. It never edits them without the user's yes.
+The rules are two files: `model-routing.md` (job to AI and model) and `ai-roster.md` (role to subagent and model, per AI). Their source is `"$DJAUNT_SRC_DIR/djaunt-dot-agents/src/assets/"`. Sync copies them to `~/.agents/assets/`, and each sync overwrites those copies. Read and change the source files only. If `DJAUNT_SRC_DIR` is unset, stop and ask the user to set it. This skill proposes changes to both files. It never edits them without the user's yes.
 
 ## Arguments
 
@@ -37,7 +37,7 @@ The rules live in `~/.agents/assets/model-routing.md` (job to AI and model) and 
 4. **Grade.** For each job, fill the source table (`reference.md`): URL, date, eval, sample size, whether the eval matches the job. Set certainty with the source rules. Two independent sources that agree are needed for Confirmed. A live test here counts as one.
 5. **Draft the change.** Compare the findings to the current rows. Propose a change only when the evidence differs from the row, or the row is over 90 days old. A re-checked row with the same result gets a new Checked date and fresh evidence. Write the change as a unified diff against both files.
 6. **Report.** Write the HTML report (Output). Show the diff in chat.
-7. **Apply on yes.** Apply the diff only after the user says yes. Apply only the parts they approve. After applying, run `bash scripts/check-budget.sh` if the rules files live in a repo that has it.
+7. **Apply on yes.** Apply the diff only after the user says yes. Apply only the parts they approve. Apply it to the source files in `"$DJAUNT_SRC_DIR/djaunt-dot-agents/src/assets/"`, never to the `~/.agents/assets/` copies. Then, from `"$DJAUNT_SRC_DIR/djaunt-dot-agents"`, run `bash scripts/check-budget.sh`, then `bash scripts/sync.sh` to deploy the change.
 
 Do not run a handoff or a benchmark of your own unless the user asks. A live test the user asks for counts as a source; record its prompt, date, and result.
 

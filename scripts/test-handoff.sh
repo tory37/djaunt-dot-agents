@@ -227,11 +227,20 @@ if [ "${FAKE_AGY_HANGS:-}" = 1 ]; then exec sleep 30; fi
 step='{"event":"step_update","step_update":{"conversation_id":"c0ffee00-0000-0000-0000-000000000000","new_field":1,'
 echo "${step}\"step_index\":0,\"state\":\"DONE\",\"step_type\":\"user_input\"}}"
 echo 'a line that is not JSON'
+if [ "${FAKE_AGY_ODD_FIELDS:-}" = 1 ]; then
+    echo "${step}\"step_index\":5,\"state\":\"DONE\",\"step_type\":\"agent_response\",\"text_delta\":{\"text\":\"odd\"}}}"
+    echo "${step}\"step_index\":6,\"state\":\"DONE\",\"step_type\":\"tool\",\"tool_name\":\"run_command\",\"tool_info\":{\"name\":\"run_command\",\"parameters\":\"git log\"}}}"
+fi
 if [ "${FAKE_AGY_IDLE:-}" != 1 ]; then
     echo "${step}\"step_index\":1,\"state\":\"ACTIVE\",\"step_type\":\"tool\",\"tool_name\":\"write_file\",\"tool_info\":{\"name\":\"write_file\",\"parameters\":{\"Path\":\"page.html\"}}}}"
     echo "<html></html>" > page.html
     echo "${step}\"step_index\":1,\"state\":\"DONE\",\"step_type\":\"tool\",\"tool_name\":\"write_file\",\"duration_seconds\":0.1,\"tool_info\":{\"name\":\"write_file\",\"parameters\":{\"Path\":\"page.html\"}}}}"
     echo "${step}\"step_index\":2,\"state\":\"DONE\",\"step_type\":\"tool\",\"tool_name\":\"run_command\",\"tool_info\":{\"name\":\"run_command\",\"parameters\":{\"CommandLine\":\"git status\\n--short\"},\"output\":\"ok\"}}}"
+fi
+if [ "${FAKE_AGY_COMMITS_INPUT:-}" = 1 ]; then
+    git add -f .handoff
+    [ ! -f page.html ] || git add page.html
+    git -c user.name=test -c user.email=test@example.com commit -q -m "Commit the input"
 fi
 echo "${step}\"step_index\":3,\"state\":\"ACTIVE\",\"step_type\":\"agent_response\",\"text_delta\":\"Built \"}}"
 echo "${step}\"step_index\":3,\"state\":\"ACTIVE\",\"step_type\":\"agent_response\",\"text_delta\":\"page.html\"}}"
@@ -254,8 +263,11 @@ expect "agy: runs in the worktree" "$agy_worktree" "$(cat "$FAKE_AGY_CWD_FILE")"
 expect "agy: wrote into the worktree" yes "$([ -f "$agy_worktree/page.html" ] && echo yes || echo no)"
 expect "agy: the prompt points at the brief" yes "$(grep -A1 -x -- -p "$FAKE_AGY_ARGS_FILE" | tail -n 1 | grep -q '\.handoff/brief\.md' && echo yes || echo no)"
 expect "agy: the brief in the worktree holds the job" yes "$(grep -qx 'Make page.html' "$FAKE_AGY_PROMPT_FILE" && echo yes || echo no)"
-expect "agy: the brief names the image" yes "$(grep -q '\.handoff/ref\.png' "$FAKE_AGY_PROMPT_FILE" && echo yes || echo no)"
+expect "agy: the brief names the image by its index" yes "$(grep -q '\.handoff/1-ref\.png' "$FAKE_AGY_PROMPT_FILE" && echo yes || echo no)"
 expect "agy: the input folder is gone after the run" no "$([ -d "$agy_worktree/.handoff" ] && echo yes || echo no)"
+expect "agy: the input folder is in the repo's exclude file" yes \
+    "$(grep -qxF '.handoff/' "$TARGET_REPO/.git/info/exclude" && echo yes || echo no)"
+expect "agy: a clean run prints no input warning" 0 "$(grep -c '^warning:' "$WORK_DIR/agy-out")"
 agy_summary="$(sed -n 's/^result: //p' "$WORK_DIR/agy-out")"
 expect "agy: the summary is the final response" "Built page.html" "$(cat "$agy_summary" 2>/dev/null)"
 agy_progress="$(dirname "$agy_summary")/handoff-progress.log"
@@ -266,6 +278,32 @@ expect "agy: progress ends with the turn" yes "$(tail -n 1 "$agy_progress" | gre
 
 FAKE_AGY_IDLE=1 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-idle "$BRIEF" "$REFERENCE_IMAGE" >/dev/null 2>&1
 expect "agy: SUCCESS with no change exits 4, the brief and images not counted" 4 "$?"
+
+FAKE_AGY_ODD_FIELDS=1 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-odd "$BRIEF" > "$WORK_DIR/agy-odd-out" 2>/dev/null
+expect "agy: fields of an unexpected type still exit 0" 0 "$?"
+agy_odd_summary="$(sed -n 's/^result: //p' "$WORK_DIR/agy-odd-out")"
+agy_odd_progress="$(dirname "$agy_odd_summary")/handoff-progress.log"
+expect "agy: progress after an odd line still names the edit" 1 "$(grep -c 'edit: page.html$' "$agy_odd_progress" 2>/dev/null)"
+expect "agy: progress after an odd line still ends with the turn" yes "$(tail -n 1 "$agy_odd_progress" 2>/dev/null | grep -q 'turn done$' && echo yes || echo no)"
+expect "agy: the result is found after an odd line" "Built page.html" "$(cat "$agy_odd_summary" 2>/dev/null)"
+
+FAKE_AGY_COMMITS_INPUT=1 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-commits-input "$BRIEF" > "$WORK_DIR/agy-commits-out" 2>/dev/null
+expect "agy: a run that commits its input and work exits 0" 0 "$?"
+expect "agy: the summary warns about the committed input" yes "$(grep -q '^warning: .*\.handoff/brief\.md' "$WORK_DIR/agy-commits-out" && echo yes || echo no)"
+
+FAKE_AGY_IDLE=1 FAKE_AGY_COMMITS_INPUT=1 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-commits-only-input "$BRIEF" >/dev/null 2>&1
+expect "agy: a run that commits only its input exits 4" 4 "$?"
+
+INPUT_FOLDER_REPO="$WORK_DIR/input-folder-repo"
+git init -q "$INPUT_FOLDER_REPO"
+mkdir -p "$INPUT_FOLDER_REPO/.handoff"
+echo "the repo's own file" > "$INPUT_FOLDER_REPO/.handoff/notes.md"
+git -C "$INPUT_FOLDER_REPO" add .handoff
+git -C "$INPUT_FOLDER_REPO" -c user.name=test -c user.email=test@example.com commit -q -m "Start"
+HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$INPUT_FOLDER_REPO" agy-taken "$BRIEF" >/dev/null 2>&1
+expect "agy: a repo that already has .handoff exits 2" 2 "$?"
+expect "agy: that refusal leaves no worktree" no "$([ -d "$INPUT_FOLDER_REPO-handoff-agy-taken" ] && echo yes || echo no)"
+expect "agy: that refusal leaves no branch" "" "$(git -C "$INPUT_FOLDER_REPO" branch --list handoff/agy-taken)"
 
 FAKE_AGY_FAILS=1 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-broken "$BRIEF" >/dev/null 2>&1
 expect "agy: a failed run exits 4" 4 "$?"
@@ -280,6 +318,15 @@ HANDOFF_TIMEOUT_COMMANDS=none FAKE_AGY_HANGS=1 HANDOFF_TIMEOUT_SECONDS=2 HANDOFF
     bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-watchdog "$BRIEF" >/dev/null 2>&1
 expect "agy: with no timeout command the watchdog exits 4" 4 "$?"
 expect "agy: the watchdog stops the run early" yes "$([ $((SECONDS - agy_watchdog_start_seconds)) -lt 10 ] && echo yes || echo no)"
+
+rm -f "$FAKE_AGY_ARGS_FILE"
+FAKE_AGY_HANGS=1 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-interrupted "$BRIEF" >/dev/null 2>&1 &
+agy_handoff_pid=$!
+for _ in $(seq 50); do [ -s "$FAKE_AGY_ARGS_FILE" ] && break; sleep 0.1; done
+kill -TERM "$agy_handoff_pid"
+wait "$agy_handoff_pid"
+expect "agy: an interrupted handoff exits 4" 4 "$?"
+expect "agy: an interrupted handoff removes the input folder" no "$([ -d "$TARGET_REPO-handoff-agy-interrupted/.handoff" ] && echo yes || echo no)"
 
 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$EMPTY_BIN" "$BASH" "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-missing "$BRIEF" >/dev/null 2>&1
 expect "agy: missing exits 3" 3 "$?"

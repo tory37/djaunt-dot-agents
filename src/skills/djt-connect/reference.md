@@ -122,9 +122,20 @@ A Codex session takes a message from outside through `codex queue`. A shared loc
 
 An agy conversation takes a message from outside through a headless turn on the same conversation id. The turn keeps the conversation's context.
 
-1. **Find the peer.** The user names it, or Overseer shows it. Each conversation has a folder `~/.gemini/antigravity-cli/brain/<conversation_id>/`. Its transcript is `.system_generated/logs/transcript.jsonl` in that folder. Pick the folder with the newest transcript. Its model is the `model` field on the last line that has one. `~/.gemini/antigravity-cli/presence/<conversation_id>.lock` is held while a terminal has the conversation open, idle or busy. The peer slug is the session title, or `agy-<first 8 characters of the id>`. Use `~/.gemini/antigravity-cli/`, not `~/.gemini/antigravity/`: that one belongs to the desktop app.
+1. **Find the peer.** The user names it, or Overseer shows it. Each conversation has a folder `~/.gemini/antigravity-cli/brain/<conversation_id>/`. Its transcript is `.system_generated/logs/transcript.jsonl` in that folder. A user's conversation also has a presence file, `~/.gemini/antigravity-cli/presence/<conversation_id>.lock`. Image subagents get a brain folder but no presence file. Pick the newest transcript whose `<conversation_id>` has a presence file. Its model is the `model` field on the last line that has one. The peer slug is the session title, or `agy-<first 8 characters of the id>`. Use `~/.gemini/antigravity-cli/`, not `~/.gemini/antigravity/`: that one belongs to the desktop app.
 2. **Write the brief** as `001-<you>.md` in the thread dir, the same as transport 2.
-3. **Wake it** as a visible background task. Send a short pointer, not the brief. Always pass `--model` on a resume.
+3. **Check the presence lock.** A terminal that has the conversation open, idle or busy, holds the lock. A held lock refuses reads:
+
+   ```bash
+   LOCK=~/.gemini/antigravity-cli/presence/<conversation_id>.lock
+   if head -c 1 "$LOCK" > /dev/null 2>&1; then echo free; else echo held; fi
+   ```
+
+   - `held`: do not run `agy -p --conversation`. Use the manual wake: give the user the pointer line from step 4 and ask them to paste it into that terminal.
+   - `free`: no terminal has it open. Go to step 4.
+
+   The read test is confirmed on Windows only. Elsewhere, if the result is unclear, ask the user whether a terminal has the conversation open.
+4. **Wake it** as a visible background task. Send a short pointer, not the brief. Always pass `--model` on a resume.
 
    ```bash
    THREAD_DIR=~/.agents/inbox/<thread>; command -v cygpath >/dev/null && THREAD_DIR=$(cygpath -m "$THREAD_DIR")
@@ -133,9 +144,9 @@ An agy conversation takes a message from outside through a headless turn on the 
    ```
 
    Run it from the repo the writer paths live in. `--add-dir` lets it write the reply in the thread dir. On Windows, if `agy` is not on the PATH, use `"$LOCALAPPDATA/agy/bin/agy.exe"`.
-4. **Wait** with the transport 2 watcher. The JSON `response` is only the turn's summary. The reply is the `NNN-<peer>.md` file. Wake it again with each later message.
+5. **Wait** with the transport 2 watcher. The JSON `response` is only the turn's summary. The reply is the `NNN-<peer>.md` file. Check the lock again before each later wake.
 
-Never trust `status` in the JSON: agy says `SUCCESS` even when the turn failed. A resume while the user's own terminal has the conversation open is untested. Run it once by hand before relying on it.
+Never trust `status` in the JSON: agy says `SUCCESS` even when the turn failed.
 
 ## Manual terminal wake (last resort, user-run)
 

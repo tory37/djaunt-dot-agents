@@ -39,7 +39,7 @@ Default mode is `consult`. Only one session writes to a path. Name it in the bri
 - Claude peer on this machine: call `ListAgents`. Match the name. If two rows match, use the `[ref]` form. If none match, show the list and ask.
 - Native messaging fails: use the file inbox (transport 2 in `reference.md`).
 - Codex peer: find its session id and model, then use the file inbox with a Codex wake (transport 3 in `reference.md`).
-- Antigravity peer: find its conversation id and model, then use the file inbox with an agy wake (transport 4 in `reference.md`).
+- Antigravity peer: find its conversation id and model, then use the file inbox (transport 4 in `reference.md`). Check its presence lock first. If a terminal holds it, ask the user to paste the wake pointer there. Run a headless agy wake only when the lock is free.
 - A session on another machine or in the cloud: say it is not supported and stop.
 
 ### 2. Preflight
