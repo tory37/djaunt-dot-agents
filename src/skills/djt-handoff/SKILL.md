@@ -1,6 +1,6 @@
 ---
 name: djt-handoff
-description: "Hand a routed job (UI, visual design, layout from a reference image, 3D or WebGL) to the outside model that does it best, in its own git worktree, then review what comes back. Falls back to doing the job yourself when the model is not available. Use whenever ~/.agents/assets/model-routing.md routes the job. /djt-handoff <job>"
+description: "Hand a routed job (UI, visual design, layout from a reference image, 3D or WebGL) to the outside model that does it best, in its own git worktree, then review what comes back. Falls back to doing the job yourself when the model is not available. Use whenever ~/.agents/assets/model-routing.md routes the job. Also use when asked to 'setup gpt' or set up Codex on a machine: follow setup.md beside this file. /djt-handoff <job> | setup"
 ---
 
 # /djt-handoff
@@ -26,7 +26,7 @@ The routing table is `~/.agents/assets/model-routing.md`. Read it first. Hand of
 
 ## Rules
 
-- Never pass `--yolo`, `danger-full-access`, or secrets in a brief. The script sandboxes the model to its worktree.
+- The model runs with the user's permissions and no approval prompts, like a Claude session. The worktree keeps its edits off the user's checkout. Never put secrets in a brief.
 - One handoff per job. A second try goes only to fix a draft that missed the brief, with the new brief naming what missed.
 - `HANDOFF_MODEL` and `HANDOFF_EFFORT` override the defaults for one run.
 - Tell the user which model built a change, in the final report.

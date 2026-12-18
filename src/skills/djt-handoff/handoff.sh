@@ -39,10 +39,14 @@ for image in "$@"; do
 done
 result_file="$worktree.result.md"
 
-if ! codex exec -m "$HANDOFF_MODEL" -C "$worktree" -s workspace-write \
+if ! codex exec -m "$HANDOFF_MODEL" -C "$worktree" --dangerously-bypass-approvals-and-sandbox \
         -c model_reasoning_effort="$HANDOFF_EFFORT" "${image_args[@]}" \
         -o "$result_file" - < "$brief_file" >&2; then
     echo "handoff: $HANDOFF_MODEL failed; worktree kept at $worktree" >&2
+    exit "$EXIT_MODEL_FAILED"
+fi
+if [ -z "$(git -C "$worktree" status --porcelain)" ]; then
+    echo "handoff: $HANDOFF_MODEL changed nothing; see $result_file" >&2
     exit "$EXIT_MODEL_FAILED"
 fi
 

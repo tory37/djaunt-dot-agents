@@ -36,6 +36,7 @@ cat > "$FAKE_BIN/codex" <<'FAKE'
 #!/usr/bin/env bash
 printf '%s\n' "$@" > "$FAKE_ARGS_FILE"
 if [ "${FAKE_CODEX_FAILS:-}" = 1 ]; then exit 1; fi
+if [ "${FAKE_CODEX_IDLE:-}" = 1 ]; then exit 0; fi
 worktree=""; result=""
 while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -63,11 +64,15 @@ expect "the model wrote into the worktree" yes "$([ -f "$TARGET_REPO-handoff-pag
 expect "the work is on its own branch" handoff/page "$(git -C "$TARGET_REPO-handoff-page" branch --show-current)"
 expect "the target checkout is untouched" no "$([ -f "$TARGET_REPO/page.html" ] && echo yes || echo no)"
 expect "the summary path is printed" "result: $TARGET_REPO-handoff-page.result.md" "$(grep '^result:' "$WORK_DIR/out")"
-expect "the model is sandboxed to the worktree" workspace-write "$(grep -A1 -x -- -s "$FAKE_ARGS_FILE" | tail -n 1)"
+expect "the model works in the worktree" "$TARGET_REPO-handoff-page" "$(grep -A1 -x -- -C "$FAKE_ARGS_FILE" | tail -n 1)"
 expect "the image is passed" ref.png "$(grep -A1 -x -- -i "$FAKE_ARGS_FILE" | tail -n 1)"
 
 FAKE_CODEX_FAILS=1 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" broken "$BRIEF" >/dev/null 2>&1
 expect "model failure exits 4" 4 "$?"
+
+FAKE_CODEX_IDLE=1 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" idle "$BRIEF" >/dev/null 2>&1
+expect "a model that changes nothing exits 4" 4 "$?"
+expect "approvals never block the run" yes "$(grep -qx -- --dangerously-bypass-approvals-and-sandbox "$FAKE_ARGS_FILE" && echo yes || echo no)"
 
 bash "$HANDOFF_SCRIPT" "$TARGET_REPO" >/dev/null 2>&1
 expect "a bad call exits 2" 2 "$?"
