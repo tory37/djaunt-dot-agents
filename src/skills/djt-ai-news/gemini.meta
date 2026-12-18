@@ -1,2 +1,2 @@
 trigger: When the user types /djt-ai-news, or asks for "AI news", "what's new in AI", or a morning AI brief, always execute the following workflow exactly.
-notes: Search the web for AI news from the last 24-48 hours. Return at most 8 one-line items with links, grouped by type. Fast and short. No files, no deep research.
+notes: Search the web for AI news since the last workday (default 1 day, Monday 3). Return at most 8 dated one-line items with links, grouped by type. Fast and short. No files, no deep research.
