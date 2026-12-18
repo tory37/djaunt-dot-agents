@@ -590,6 +590,68 @@ sync_after_hook() {
     done <<< "$hooks"
 }
 
+# has_unsaved_work <dir> <upstream> — true when <dir> has local changes or commits not on <upstream>
+has_unsaved_work() {
+    [ -n "$(git -C "$1" status --porcelain)" ] && return 0
+    git -C "$1" rev-parse --verify --quiet "$2" >/dev/null || return 0
+    [ -n "$(git -C "$1" rev-list "$2..HEAD")" ]
+}
+
+# move_aside <dir> <reason> — renames <dir> to <dir>.<reason>-<timestamp> so nothing in it is lost. Prints the new path.
+move_aside() {
+    local aside_dir="$1.$2-$(date +%Y%m%d-%H%M%S)"
+    mv "$1" "$aside_dir" || { warn "Could not move $1 aside"; return 1; }
+    printf '%s' "$aside_dir"
+}
+
+# sync_worktree_tool <file> <name> <owner/name> <dir> — kind: worktree. Sets DJAUNT_REPO_DIR.
+# The worktree stays detached at origin/main, so it never holds the main branch its parent clone may have checked out.
+sync_worktree_tool() {
+    local file="$1" name="$2" repo="$3" worktree_dir="$4" parent_name parent_dir aside_dir
+    parent_name="$(tool_field "$file" worktree-of)"
+    [ -n "$parent_name" ] || { warn "$name needs worktree-of — skipping"; return 1; }
+    ensure_djaunt_repo "$repo" "$DJAUNT_SRC_DIR/$parent_name" || return 1
+    parent_dir="$DJAUNT_REPO_DIR"
+    git -C "$parent_dir" fetch --quiet origin || warn "$parent_name could not fetch — using its last origin/main"
+
+    if [ -d "$worktree_dir/.git" ]; then
+        git -C "$worktree_dir" fetch --quiet origin || true
+        if has_unsaved_work "$worktree_dir" "origin/main" \
+            || [ -n "$(git -C "$worktree_dir" log --branches --not --remotes --oneline)" ]; then
+            warn "$name is a separate clone with unpushed or uncommitted work — push it, then rerun sync to make it a worktree"
+            DJAUNT_REPO_DIR="$worktree_dir"
+            return 0
+        fi
+        aside_dir="$(move_aside "$worktree_dir" old-clone)" || return 1
+        ok "Moved the separate $name clone to $aside_dir to replace it with a worktree. Delete it once you are sure."
+    fi
+
+    # A recloned parent leaves the worktree pointing at a gitdir that no longer exists.
+    if [ -f "$worktree_dir/.git" ] && ! git -C "$worktree_dir" rev-parse --git-dir >/dev/null 2>&1; then
+        aside_dir="$(move_aside "$worktree_dir" orphaned)" || return 1
+        warn "$name lost its link to $parent_name. Moved it to $aside_dir; copy any ledger edits from there, then delete it."
+    fi
+
+    if [ -f "$worktree_dir/.git" ]; then
+        if has_unsaved_work "$worktree_dir" "origin/main"; then
+            warn "$name has unpushed or uncommitted ledger work — leaving it as is"
+        elif git -C "$worktree_dir" checkout --quiet --detach origin/main; then
+            ok "$name at $(git -C "$worktree_dir" rev-parse --short HEAD) (detached worktree of $parent_name)"
+        else
+            warn "$name could not move to origin/main — using it as is"
+        fi
+    elif [ -e "$worktree_dir" ] && [ -n "$(ls -A "$worktree_dir")" ]; then
+        warn "$worktree_dir exists but is not a git checkout — skipping $name"
+        return 1
+    else
+        git -C "$parent_dir" worktree prune
+        git -C "$parent_dir" worktree add --quiet --detach "$worktree_dir" origin/main \
+            || { warn "Could not add the $name worktree — skipping"; return 1; }
+        ok "Added $name as a detached worktree of $parent_name"
+    fi
+    DJAUNT_REPO_DIR="$worktree_dir"
+}
+
 # sync_tool <file> — read one tools/*.md file and install what it describes
 sync_tool() {
     local file="$1" name repo platforms kind clone_name dir="" platform requirement
@@ -618,10 +680,14 @@ sync_tool() {
     fi
 
     [ -z "$clone_name" ] || dir="$DJAUNT_SRC_DIR/$clone_name"
-    ensure_djaunt_repo "$repo" "$dir" || return 0
+    if [ "$kind" = "worktree" ]; then
+        sync_worktree_tool "$file" "$name" "$repo" "${dir:-$DJAUNT_SRC_DIR/$name}" || return 0
+    else
+        ensure_djaunt_repo "$repo" "$dir" || return 0
+    fi
     case "$kind" in
         command) sync_command_tool "$file" "$name" ;;
-        clone)   ;;
+        clone|worktree) ;;
         vsix)    sync_vsix_tool "$file" "$name" "$repo" ;;
         *)       warn "$name has unknown kind '$kind' — skipping" ;;
     esac

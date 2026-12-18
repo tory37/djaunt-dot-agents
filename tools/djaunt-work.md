@@ -7,7 +7,7 @@ kind: clone
 
 # djaunt-work
 
-Tory's private job-search repo. It holds the resume source, the resume build, and the tailored-resume drafter. This clone is for working in. [`djaunt-work-main.md`](djaunt-work-main.md) is the clean copy of `main`.
+Tory's private job-search repo. It holds the resume source, the resume build, and the tailored-resume drafter. This clone is for working in. [`djaunt-work-main.md`](djaunt-work-main.md) is a detached worktree of this repo that holds only the career ledger commits.
 
 ## What sync does
 

@@ -2,19 +2,27 @@
 name: djaunt-work-main
 repo: tory37/djaunt-work
 platforms: darwin linux windows
-kind: clone
+kind: worktree
+worktree-of: djaunt-work
 clone-name: djaunt-work-main
 ---
 
 # djaunt-work-main
 
-A second clone of `tory37/djaunt-work` that always stays on `main`. Sync uses a clone with local changes as is, so the working clone in `$DJAUNT_SRC_DIR/djaunt-work` can fall behind while a job-search run is in progress. This one can't. Never do other work in it.
+A git worktree of `$DJAUNT_SRC_DIR/djaunt-work` with a detached HEAD at `origin/main`. Only `/djt-close-out` uses it, to commit the career ledger. Never do other work in it.
+
+Why a detached worktree:
+
+- One repo. It shares `djaunt-work`'s objects and fetches, so there is no second clone to fall behind.
+- It never holds the `main` branch. The working clone can stay on `main` with local changes, and the ledger still commits cleanly.
+- Each close-out starts from the latest `origin/main` and pushes with `git push origin HEAD:main`.
 
 ## What sync does
 
-1. Clones `tory37/djaunt-work` to `$DJAUNT_SRC_DIR/djaunt-work-main`. Fast-forwards it if it exists. The repo is private, so it needs `gh auth login`.
-2. Nothing else. No install step.
+1. Clones `djaunt-work` first if it is missing, then fetches it. The repo is private, so it needs `gh auth login`.
+2. Adds the worktree if it is missing. Moves it to `origin/main` when it is clean and has nothing unpushed. Leaves it and warns when it holds unpushed or uncommitted ledger work.
+3. Replaces an old separate `djaunt-work-main` clone with the worktree, but only when that clone has nothing unpushed or uncommitted.
 
 ## What the agent reads
 
-- `people/tory/resume/career-ledger.md` — the career ledger. Only `/djt-close-out` touches it. Its commits land on this clone's `main`.
+- `people/tory/resume/career-ledger.md` — the career ledger. Only `/djt-close-out` touches it.
