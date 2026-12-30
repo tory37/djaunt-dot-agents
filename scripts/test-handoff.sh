@@ -137,8 +137,8 @@ expect "codex missing exits 3" 3 "$?"
 
 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" page "$BRIEF" ref.png > "$WORK_DIR/out" 2>/dev/null
 expect "success exits 0" 0 "$?"
-expect "the model wrote into the worktree" yes "$([ -f "$TARGET_REPO-handoff-page/page.html" ] && echo yes || echo no)"
-expect "the work is on its own branch" handoff/page "$(git -C "$TARGET_REPO-handoff-page" branch --show-current)"
+expect "the model wrote into the worktree" yes "$([ -f "$TARGET_REPO/.worktrees/handoff-page/page.html" ] && echo yes || echo no)"
+expect "the work is on its own branch" handoff/page "$(git -C "$TARGET_REPO/.worktrees/handoff-page" branch --show-current)"
 expect "the target checkout is untouched" no "$([ -f "$TARGET_REPO/page.html" ] && echo yes || echo no)"
 summary_path="$(sed -n 's/^result: //p' "$WORK_DIR/out")"
 expect "the summary is kept in the worktree's git folder" "Built page.html" "$(cat "$summary_path" 2>/dev/null)"
@@ -206,7 +206,12 @@ expect "a name already used exits 2" 2 "$?"
 mkdir -p "$TARGET_REPO/sub"
 (cd "$TARGET_REPO/sub" && PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" . relative "$BRIEF" >/dev/null 2>&1)
 expect "a relative path inside the repo exits 0" 0 "$?"
-expect "the worktree sits beside the repo, not inside it" yes "$([ -d "$TARGET_REPO-handoff-relative" ] && [ ! -d "$TARGET_REPO/sub/.-handoff-relative" ] && echo yes || echo no)"
+expect "the worktree sits in the repo root's hidden folder" yes "$([ -d "$TARGET_REPO/.worktrees/handoff-relative" ] && [ ! -e "$TARGET_REPO/sub/.worktrees" ] && echo yes || echo no)"
+expect "nothing is created beside the repo" "" "$(find "$WORK_DIR" -maxdepth 1 -name 'target-*')"
+expect "git ignores the worktrees folder" "" "$(git -C "$TARGET_REPO" status --porcelain)"
+PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO/.worktrees/handoff-relative" from-linked "$BRIEF" >/dev/null 2>&1
+expect "a handoff from a linked worktree exits 0" 0 "$?"
+expect "a handoff from a linked worktree lands in the main checkout" yes "$([ -d "$TARGET_REPO/.worktrees/handoff-from-linked" ] && echo yes || echo no)"
 
 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$WORK_DIR/empty-bin" not-a-repo "$BRIEF" >/dev/null 2>&1
 expect "a folder that is not a repo exits 2" 2 "$?"
@@ -281,7 +286,7 @@ expect "agy: progress ends with the turn" yes "$(tail -n 1 "$agy_progress" | gre
 
 FAKE_AGY_IDLE=1 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-idle "$BRIEF" "$REFERENCE_IMAGE" >/dev/null 2>&1
 expect "agy: SUCCESS with no change exits 4, the brief and images not counted" 4 "$?"
-expect "agy: a run with no change removes the input folder" no "$([ -d "$TARGET_REPO-handoff-agy-idle/.handoff" ] && echo yes || echo no)"
+expect "agy: a run with no change removes the input folder" no "$([ -d "$TARGET_REPO/.worktrees/handoff-agy-idle/.handoff" ] && echo yes || echo no)"
 
 FAKE_AGY_ODD_FIELDS=1 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-odd "$BRIEF" > "$WORK_DIR/agy-odd-out" 2>/dev/null
 expect "agy: fields of an unexpected type still exit 0" 0 "$?"
@@ -306,12 +311,12 @@ git -C "$INPUT_FOLDER_REPO" add .handoff
 git -C "$INPUT_FOLDER_REPO" -c user.name=test -c user.email=test@example.com commit -q -m "Start"
 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$INPUT_FOLDER_REPO" agy-taken "$BRIEF" >/dev/null 2>&1
 expect "agy: a repo that already has .handoff exits 2" 2 "$?"
-expect "agy: that refusal leaves no worktree" no "$([ -d "$INPUT_FOLDER_REPO-handoff-agy-taken" ] && echo yes || echo no)"
+expect "agy: that refusal leaves no worktree" no "$([ -d "$INPUT_FOLDER_REPO/.worktrees/handoff-agy-taken" ] && echo yes || echo no)"
 expect "agy: that refusal leaves no branch" "" "$(git -C "$INPUT_FOLDER_REPO" branch --list handoff/agy-taken)"
 
 FAKE_AGY_FAILS=1 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-broken "$BRIEF" >/dev/null 2>&1
 expect "agy: a failed run exits 4" 4 "$?"
-expect "agy: a failed run removes the input folder" no "$([ -d "$TARGET_REPO-handoff-agy-broken/.handoff" ] && echo yes || echo no)"
+expect "agy: a failed run removes the input folder" no "$([ -d "$TARGET_REPO/.worktrees/handoff-agy-broken/.handoff" ] && echo yes || echo no)"
 
 agy_hung_start_seconds=$SECONDS
 FAKE_AGY_HANGS=1 HANDOFF_TIMEOUT_SECONDS=2 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$FAKE_AGY_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-hung "$BRIEF" >/dev/null 2>&1
@@ -331,7 +336,7 @@ for _ in $(seq 50); do [ -s "$FAKE_AGY_ARGS_FILE" ] && break; sleep 0.1; done
 kill -TERM "$agy_handoff_pid"
 wait "$agy_handoff_pid"
 expect "agy: an interrupted handoff exits 4" 4 "$?"
-expect "agy: an interrupted handoff removes the input folder" no "$([ -d "$TARGET_REPO-handoff-agy-interrupted/.handoff" ] && echo yes || echo no)"
+expect "agy: an interrupted handoff removes the input folder" no "$([ -d "$TARGET_REPO/.worktrees/handoff-agy-interrupted/.handoff" ] && echo yes || echo no)"
 
 HANDOFF_MODEL=gemini-4-hydrogen-low PATH="$EMPTY_BIN" "$BASH" "$HANDOFF_SCRIPT" "$TARGET_REPO" agy-missing "$BRIEF" >/dev/null 2>&1
 expect "agy: missing exits 3" 3 "$?"
