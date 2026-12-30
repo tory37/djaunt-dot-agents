@@ -213,6 +213,19 @@ PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$TARGET_REPO/.worktrees/handoff-r
 expect "a handoff from a linked worktree exits 0" 0 "$?"
 expect "a handoff from a linked worktree lands in the main checkout" yes "$([ -d "$TARGET_REPO/.worktrees/handoff-from-linked" ] && echo yes || echo no)"
 
+git clone -q --bare "$TARGET_REPO" "$WORK_DIR/bare.git"
+git -C "$WORK_DIR/bare.git" worktree add -q -b linked "$WORK_DIR/bare-linked" 2>/dev/null
+PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$WORK_DIR/bare-linked" bare "$BRIEF" >/dev/null 2>&1
+expect "a handoff from a bare repo's worktree exits 2" 2 "$?"
+expect "that refusal nests nothing in the worktree" no "$([ -e "$WORK_DIR/bare-linked/.worktrees" ] && echo yes || echo no)"
+
+SUPER_REPO="$WORK_DIR/super repo"
+git init -q "$SUPER_REPO"
+git -C "$SUPER_REPO" -c protocol.file.allow=always submodule --quiet add "$TARGET_REPO" sub 2>/dev/null
+PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$SUPER_REPO/sub" in-submodule "$BRIEF" >/dev/null 2>&1
+expect "a handoff from a submodule under a path with a space exits 0" 0 "$?"
+expect "a submodule handoff lands in the submodule's checkout" yes "$([ -f "$SUPER_REPO/sub/.worktrees/handoff-in-submodule/page.html" ] && echo yes || echo no)"
+
 PATH="$FAKE_BIN:$PATH" bash "$HANDOFF_SCRIPT" "$WORK_DIR/empty-bin" not-a-repo "$BRIEF" >/dev/null 2>&1
 expect "a folder that is not a repo exits 2" 2 "$?"
 

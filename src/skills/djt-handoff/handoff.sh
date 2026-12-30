@@ -93,7 +93,14 @@ fi
 branch="handoff/$name"
 # git lists the main checkout first, so a handoff from a linked worktree never nests inside it.
 main_checkout="$(git -C "$repo" worktree list --porcelain | sed -n '1s/^worktree //p')"
-[ -e "$main_checkout/.git" ] || main_checkout="$repo"
+if [ ! -e "$main_checkout/.git" ]; then
+    # A submodule's own checkout can hold the folder. A linked worktree cannot: removing it would delete the handoff too.
+    if [ -f "$(git -C "$repo" rev-parse --absolute-git-dir)/commondir" ]; then
+        echo "handoff: $repo is a linked worktree with no main checkout to hold the handoff" >&2
+        exit "$EXIT_BAD_CALL"
+    fi
+    main_checkout="$repo"
+fi
 worktrees_root="$main_checkout/.worktrees"
 if ! mkdir -p "$worktrees_root" || ! printf '*\n' > "$worktrees_root/.gitignore"; then
     echo "handoff: could not create $worktrees_root" >&2
