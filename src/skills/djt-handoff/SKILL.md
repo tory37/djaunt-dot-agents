@@ -27,7 +27,7 @@ The routing table is `~/.agents/assets/model-routing.md`. Read it first. Hand of
 4. **Read the exit code.**
    - `0`: the script prints the worktree (`.worktrees/handoff-<name>` in the main checkout), the branch, and the model's summary file.
    - `3` (the CLI is missing or not set up) or `4` (the model failed, timed out, or changed nothing): say so in one line, then do the job yourself in the normal flow. Never stop to ask. On `4`, read the summary file, then remove the worktree and its branch with `git worktree remove --force` and `git branch -D`.
-   - `2`: a bad call. Fix the arguments and run it again.
+   - `2`: a bad call. Fix the arguments and run it again. In a worktree of a bare repo no arguments work: do the job yourself.
 5. **Review the draft** in the worktree: its uncommitted changes and any commits the model made. Read the whole diff. Run the lint and the tests. For visual work, render it and look at it. Fix what is wrong yourself. The outside model is not told your findings.
 6. **Land it.** Commit in the worktree with the repo's conventions, merge the branch into the feature branch. Then clean up in the same turn, also when you reject the draft: follow "Clean up" in `~/.agents/assets/worktrees.md`.
 

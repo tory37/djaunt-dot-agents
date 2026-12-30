@@ -18,7 +18,7 @@ git worktree add --no-track "$main/.worktrees/<name>" -b <branch> <default-branc
 - If `$main/.git` does not exist (a submodule or a bare repo), stop. In a submodule, set `main` to the submodule's own main checkout. In a bare repo, ask the user where it goes.
 - If a project tool scans hidden folders (a test runner, a linter), exclude `.worktrees/` in its config.
 - Install dependencies in the worktree. Without them, Node finds the main checkout's `node_modules`.
-- Never run `git clean -ff` in the main checkout while a worktree exists. It deletes them.
+- Never run `git clean -ffdx` in the main checkout while a worktree exists. It deletes them.
 
 ## Clean up
 
