@@ -43,6 +43,10 @@ Write plans, tests, and code to disk at once. Don't print file contents already 
 4. One focused commit per phase. Before the PR, run `/djt-code-review` on the branch, fix the kept findings the change introduced, and rerun the tests. Pre-existing findings follow Interjectory Requests. Then stop for the user's go.
 5. If tests can't run, say so and why. Never claim they passed.
 
+## Worktrees
+
+Every feature worktree goes in `<main checkout>/.worktrees/<name>`, never beside the repo. Delete it when its feature is finished. Before adding or removing one, read `~/.agents/assets/worktrees.md`.
+
 ## Interjectory Requests
 
 Work outside the current feature does not go on the current branch. Do it in a new git worktree off the default branch. Before acting, read `~/.agents/assets/interjectory-requests.md`.

@@ -34,6 +34,6 @@ while IFS= read -r -d '' agents_file; do
         ok "Created link: $claude_link -> AGENTS.md"
     fi
 
-done < <(find "$TARGET_DIR" -name "AGENTS.md" -print0)
+done < <(find "$TARGET_DIR" -type d -name .worktrees -prune -o -name "AGENTS.md" -print0)
 
 log "Done."

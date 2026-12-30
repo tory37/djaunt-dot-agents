@@ -91,7 +91,22 @@ if command -v cygpath >/dev/null 2>&1; then
 fi
 
 branch="handoff/$name"
-worktree="$(dirname "$repo")/$(basename "$repo")-handoff-$name"
+# git lists the main checkout first, so a handoff from a linked worktree never nests inside it.
+main_checkout="$(git -C "$repo" worktree list --porcelain | sed -n '1s/^worktree //p')"
+if [ ! -e "$main_checkout/.git" ]; then
+    # A submodule's own checkout can hold the folder. A linked worktree cannot: removing it would delete the handoff too.
+    if [ -f "$(git -C "$repo" rev-parse --absolute-git-dir)/commondir" ]; then
+        echo "handoff: $repo is a linked worktree with no main checkout to hold the handoff" >&2
+        exit "$EXIT_BAD_CALL"
+    fi
+    main_checkout="$repo"
+fi
+worktrees_root="$main_checkout/.worktrees"
+if ! mkdir -p "$worktrees_root" || ! printf '*\n' > "$worktrees_root/.gitignore"; then
+    echo "handoff: could not create $worktrees_root" >&2
+    exit "$EXIT_BAD_CALL"
+fi
+worktree="$worktrees_root/handoff-$name"
 if ! git -C "$repo" worktree add -b "$branch" "$worktree" >&2; then
     echo "handoff: could not create worktree $worktree; is the name already used?" >&2
     exit "$EXIT_BAD_CALL"
